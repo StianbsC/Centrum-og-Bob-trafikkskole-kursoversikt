@@ -1,0 +1,6 @@
+{
+  "name": "Kursoversikt — BOB & Centrum",
+  "description": "Digital infoskjerm for kommende førerkortkurs hos BOB og Centrum i 16:9 og 9:16 format.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

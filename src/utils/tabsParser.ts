@@ -1,0 +1,530 @@
+import type { Company, GroupedCourse, RawCourse, StatusTone } from '../types/course.ts';
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&nbsp;': ' ',
+  '&amp;': '&',
+  '&quot;': '"',
+  '&#039;': "'",
+  '&#39;': "'",
+  '&apos;': "'",
+  '&lt;': '<',
+  '&gt;': '>',
+  '&ndash;': '–',
+  '&mdash;': '—',
+  '&aelig;': 'æ',
+  '&AElig;': 'Æ',
+  '&oslash;': 'ø',
+  '&Oslash;': 'Ø',
+  '&aring;': 'å',
+  '&Aring;': 'Å',
+};
+
+export function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&[a-zA-Z]+;|&#\d+;|&#x[0-9a-fA-F]+;/g, (entity) => {
+      if (entity in HTML_ENTITIES) return HTML_ENTITIES[entity];
+      if (entity.startsWith('&#x') || entity.startsWith('&#X')) {
+        const code = Number.parseInt(entity.slice(3, -1), 16);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+      }
+      if (entity.startsWith('&#')) {
+        const code = Number.parseInt(entity.slice(2, -1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+      }
+      return entity;
+    })
+    .replace(/\u00a0/g, ' ');
+}
+
+export function stripHtml(input: string): string {
+  return decodeHtmlEntities(input.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Removes long legal company names and verbose driving directions from
+ * TABSweb location strings so only clean street/city addresses appear.
+ */
+export function sanitizeLocation(raw: string): string {
+  if (!raw) return '';
+  let clean = decodeHtmlEntities(raw).split('(')[0].trim();
+
+  clean = clean
+    .replace(/^Centrum\s+Bærland\s+Trafikkskole(\s+AS)?,?\s*/i, '')
+    .replace(/^Centrum\s+Trafikkskoler(\s+AS)?,?\s*/i, '')
+    .replace(/^Bob\s+Trafikkskole\s+avd\.?\s*Tønsberg(\s+AS)?,?\s*/i, '')
+    .replace(/^BOB\s+Trafikkskole(\s+AS)?,?\s*/i, '')
+    .replace(/^BOB\s+Tungbil,?\s*/i, '')
+    .replace(/Snorresgate/gi, 'Snorres gate')
+    .replace(/\s+/g, ' ')
+    .replace(/,\s*$/, '')
+    .trim();
+
+  return clean;
+}
+
+/**
+ * Parses Norwegian TABSweb date strings like "Tir, 05.01.27" or "05.01.2027"
+ * into ISO YYYY-MM-DD format.
+ */
+export function parseNorwegianDateToIso(dateRaw: string): string | null {
+  const trimmed = dateRaw.trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    const m = Number.parseInt(isoMatch[2], 10);
+    const d = Number.parseInt(isoMatch[3], 10);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    return trimmed;
+  }
+
+  const match = trimmed.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+  if (!match) return null;
+
+  const dayNum = Number.parseInt(match[1], 10);
+  const monthNum = Number.parseInt(match[2], 10);
+  if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) return null;
+
+  const day = String(dayNum).padStart(2, '0');
+  const month = String(monthNum).padStart(2, '0');
+  const year = match[3].length === 2 ? `20${match[3]}` : match[3];
+  return `${year}-${month}-${day}`;
+}
+
+export function normalizeTimeRange(timeRaw: string): string {
+  return decodeHtmlEntities(timeRaw)
+    .replace(/^kl\.?\s*/i, '')
+    .replace(/\s*-\s*/g, ' – ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function formatSlotStatus(slotsRaw: string): {
+  slots: string;
+  statusLabel: string;
+  statusTone: StatusTone;
+  isFull: boolean;
+} {
+  const normalized = (slotsRaw || '').trim();
+  const lower = normalized.toLowerCase();
+
+  if (
+    lower === 'fullt' ||
+    lower === '0' ||
+    lower.includes('fullt') ||
+    lower.includes('utsolgt')
+  ) {
+    return {
+      slots: 'Fullt',
+      statusLabel: 'Fullt',
+      statusTone: 'full',
+      isFull: true,
+    };
+  }
+
+  if (normalized.includes('+')) {
+    const numMatch = normalized.match(/\d+/);
+    const num = numMatch ? numMatch[0] : '3';
+    return {
+      slots: `${num}+`,
+      statusLabel: `${num}+ plasser`,
+      statusTone: 'open',
+      isFull: false,
+    };
+  }
+
+  const numMatch = normalized.match(/\d+/);
+  if (numMatch) {
+    const count = Number.parseInt(numMatch[0], 10);
+    if (count <= 0) {
+      return {
+        slots: 'Fullt',
+        statusLabel: 'Fullt',
+        statusTone: 'full',
+        isFull: true,
+      };
+    }
+    if (count === 1) {
+      return {
+        slots: '1',
+        statusLabel: '1 plass',
+        statusTone: 'low',
+        isFull: false,
+      };
+    }
+    if (count === 2) {
+      return {
+        slots: '2',
+        statusLabel: '2 plasser',
+        statusTone: 'low',
+        isFull: false,
+      };
+    }
+    return {
+      slots: String(count),
+      statusLabel: `${count} plasser`,
+      statusTone: 'open',
+      isFull: false,
+    };
+  }
+
+  return {
+    slots: '3+',
+    statusLabel: '3+ plasser',
+    statusTone: 'open',
+    isFull: false,
+  };
+}
+
+/**
+ * Parses a TABSweb kursoversikt HTML document for a given company ("BOB" or "Centrum").
+ */
+export function parseTabsHtml(html: string, company: Company): RawCourse[] {
+  const rows = [
+    ...html.matchAll(
+      /<tr[^>]*class="[^"]*tabs-course-course-row[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi,
+    ),
+  ];
+
+  const courses: RawCourse[] = [];
+
+  for (const match of rows) {
+    const tr = match[0];
+    const tds = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((x) => x[1]);
+    if (tds.length < 4) continue;
+
+    const courseClass = stripHtml(tds[0] || '');
+    const dateTd = tds[1] || '';
+    const dateRaw = stripHtml(
+      dateTd.match(/tabs-course-date[^>]*>([\s\S]*?)<\/span>/i)?.[1] || dateTd,
+    );
+    const timeRaw = stripHtml(
+      dateTd.match(/tabs-course-time[^>]*>([\s\S]*?)<\/span>/i)?.[1] || '',
+    );
+
+    const isoDate = parseNorwegianDateToIso(dateRaw);
+    if (!isoDate) continue;
+
+    const nameTd = tds[2] || '';
+    const locMatch = nameTd.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
+    const location = sanitizeLocation(locMatch ? stripHtml(locMatch[1]) : '');
+    const title = stripHtml(
+      nameTd
+        .replace(/<p[^>]*>[\s\S]*?<\/p>/gi, '')
+        .replace(/<span[^>]*class="[^"]*sr-only[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ''),
+    );
+
+    if (!title) continue;
+
+    const price = stripHtml(
+      (tds[3] || '').replace(
+        /<span[^>]*class="[^"]*sr-only[^"]*"[^>]*>[\s\S]*?<\/span>/gi,
+        '',
+      ),
+    );
+
+    const bookingTd = tds[4] || '';
+    const slotsMatch = bookingTd.match(/tabs-course-free-slots[^>]*>([\s\S]*?)<\/span>/i);
+    const isFull =
+      /\bfullt\b/i.test(bookingTd) ||
+      /tabs-course-booking-btn-disabled/i.test(bookingTd);
+    const slots = isFull ? 'Fullt' : slotsMatch ? stripHtml(slotsMatch[1]) : '3+';
+
+    courses.push({
+      company,
+      date: isoDate,
+      time: normalizeTimeRange(timeRaw),
+      title,
+      location,
+      price,
+      slots,
+      courseClass,
+    });
+  }
+
+  return courses;
+}
+
+const CLASS_ORDER = [
+  'TG',
+  'B',
+  'BAut',
+  'B96',
+  'BE',
+  'A1',
+  'A2',
+  'A',
+  'C1',
+  'C',
+  'C1E',
+  'CE',
+  'D1',
+  'D',
+  'D1E',
+  'DE',
+  'YDG',
+  'YDP',
+  'EYDG',
+  'EYDP',
+];
+
+function sortClasses(classes: string[]): string[] {
+  return [...classes].sort((a, b) => {
+    const ia = CLASS_ORDER.indexOf(a);
+    const ib = CLASS_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b, 'nb');
+  });
+}
+
+function slotRank(slots: string): number {
+  const info = formatSlotStatus(slots);
+  if (info.isFull) return 0;
+  if (info.slots.includes('+')) return 99;
+  const n = Number.parseInt(info.slots, 10);
+  return Number.isFinite(n) ? n : 10;
+}
+
+/**
+ * Returns local calendar date string YYYY-MM-DD for a given Date.
+ */
+export function getLocalIsoDate(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parsePriceNumber(priceStr: string): number | null {
+  const digits = priceStr.replace(/[^\d]/g, '');
+  if (!digits) return null;
+  const num = Number.parseInt(digits, 10);
+  return Number.isFinite(num) ? num : null;
+}
+
+function formatPriceRange(prices: string[]): string {
+  const unique = [...new Set(prices.map((p) => p.trim()).filter(Boolean))];
+  if (unique.length === 0) return '';
+  if (unique.length === 1) return unique[0];
+
+  const nums = unique
+    .map(parsePriceNumber)
+    .filter((n): n is number => n !== null)
+    .sort((a, b) => a - b);
+
+  if (nums.length >= 2 && nums[0] !== nums[nums.length - 1]) {
+    const low = nums[0].toLocaleString('nb-NO').replace(/\u00a0/g, ' ');
+    return `Fra ${low} kr`;
+  }
+  return unique[0];
+}
+
+/**
+ * Filters past courses (date >= todayIso), groups identical multi-class entries
+ * on the same company/date/time/title/location, and sorts chronologically.
+ */
+export function processCourses(
+  rawCourses: RawCourse[],
+  todayIso: string = getLocalIsoDate(),
+): GroupedCourse[] {
+  const grouped = new Map<string, GroupedCourse & { _prices: string[] }>();
+
+  for (const item of rawCourses) {
+    const isoDate = parseNorwegianDateToIso(item.date);
+    if (!isoDate || isoDate < todayIso) continue;
+
+    const company: Company = item.company === 'Centrum' ? 'Centrum' : 'BOB';
+    const cleanTime = normalizeTimeRange(item.time || '');
+    const cleanTitle = decodeHtmlEntities(item.title || '').replace(/\s+/g, ' ').trim();
+    const cleanLocation = sanitizeLocation(item.location || '');
+    const cleanPrice = decodeHtmlEntities(item.price || '').replace(/\s+/g, ' ').trim();
+
+    if (!cleanTitle) continue;
+
+    const incomingClasses = (
+      item.classes && item.classes.length > 0
+        ? item.classes
+        : item.courseClass
+          ? [item.courseClass]
+          : []
+    )
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+    const key = [
+      company,
+      isoDate,
+      cleanTime.toLowerCase(),
+      cleanTitle.toLowerCase(),
+      cleanLocation.toLowerCase(),
+    ].join('|');
+
+    const statusInfo = formatSlotStatus(item.slots);
+    const existing = grouped.get(key);
+
+    if (!existing) {
+      grouped.set(key, {
+        id: key,
+        company,
+        date: isoDate,
+        time: cleanTime,
+        title: cleanTitle,
+        location: cleanLocation,
+        price: cleanPrice,
+        _prices: cleanPrice ? [cleanPrice] : [],
+        classes: sortClasses([...new Set(incomingClasses)]),
+        slots: statusInfo.slots,
+        statusLabel: statusInfo.statusLabel,
+        statusTone: statusInfo.statusTone,
+        isFull: statusInfo.isFull,
+      });
+    } else {
+      const mergedClasses = sortClasses([
+        ...new Set([...existing.classes, ...incomingClasses]),
+      ]);
+      existing.classes = mergedClasses;
+      if (cleanPrice) {
+        existing._prices.push(cleanPrice);
+        existing.price = formatPriceRange(existing._prices);
+      }
+      // If any grouped class entry has more open slots, reflect the open availability
+      if (slotRank(item.slots) > slotRank(existing.slots)) {
+        existing.slots = statusInfo.slots;
+        existing.statusLabel = statusInfo.statusLabel;
+        existing.statusTone = statusInfo.statusTone;
+        existing.isFull = statusInfo.isFull;
+      }
+    }
+  }
+
+  return [...grouped.values()]
+    .map(({ _prices: _ignored, ...course }) => course)
+    .sort((a, b) => {
+      const dateDiff = a.date.localeCompare(b.date);
+      if (dateDiff !== 0) return dateDiff;
+      const timeDiff = a.time.localeCompare(b.time);
+      if (timeDiff !== 0) return timeDiff;
+      if (a.company !== b.company) return a.company.localeCompare(b.company);
+      return a.title.localeCompare(b.title, 'nb');
+    });
+}
+
+/**
+ * Selects the next N open courses (strictly excluding "Fullt").
+ */
+export function selectSpotlightCourses(
+  courses: GroupedCourse[],
+  limit = 3,
+): GroupedCourse[] {
+  return courses.filter((c) => !c.isFull).slice(0, Math.max(0, limit));
+}
+
+/**
+ * Formats an ISO date (YYYY-MM-DD) into Norwegian weekday, day, month, and short date.
+ */
+const NORWEGIAN_WEEKDAYS_SHORT = ['Søn', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør'];
+const NORWEGIAN_MONTHS_SHORT = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'mai',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'okt',
+  'nov',
+  'des',
+];
+
+export function formatCourseDateParts(isoDate: string): {
+  weekday: string;
+  dayNum: string;
+  monthShort: string;
+  shortDate: string;
+  fullShort: string;
+} {
+  const parts = isoDate.split('-').map((n) => Number.parseInt(n, 10));
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return {
+      weekday: '',
+      dayNum: isoDate,
+      monthShort: '',
+      shortDate: isoDate,
+      fullShort: isoDate,
+    };
+  }
+  const [year, month, day] = parts;
+  const dt = new Date(year, month - 1, day);
+  const weekday = NORWEGIAN_WEEKDAYS_SHORT[dt.getDay()] || '';
+  const dayNum = String(day).padStart(2, '0');
+  const monthShort = NORWEGIAN_MONTHS_SHORT[month - 1] || '';
+  const monthNum = String(month).padStart(2, '0');
+  const yrShort = String(year).slice(-2);
+
+  return {
+    weekday,
+    dayNum,
+    monthShort,
+    shortDate: `${day}. ${monthShort}`,
+    fullShort: `${weekday} ${dayNum}.${monthNum}.${yrShort}`,
+  };
+}
+
+/**
+ * Parses uploaded or pasted JSON or raw TABSweb HTML into RawCourse[].
+ */
+export function parseManualImport(
+  content: string,
+  defaultCompany: Company = 'BOB',
+): RawCourse[] {
+  const trimmed = content.trim();
+  if (!trimmed) return [];
+
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    const parsed = JSON.parse(trimmed) as unknown;
+    const list = Array.isArray(parsed)
+      ? parsed
+      : typeof parsed === 'object' &&
+          parsed !== null &&
+          Array.isArray((parsed as { courses?: unknown }).courses)
+        ? (parsed as { courses: unknown[] }).courses
+        : [];
+
+    return list
+      .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+      .map((item) => {
+        const companyRaw = String(item.company || defaultCompany).toLowerCase();
+        const company: Company =
+          companyRaw.includes('centrum') || companyRaw.includes('tut')
+            ? 'Centrum'
+            : 'BOB';
+        return {
+          company,
+          date: String(item.date || ''),
+          time: String(item.time || ''),
+          title: String(item.title || ''),
+          location: String(item.location || ''),
+          price: String(item.price || ''),
+          slots: String(item.slots ?? '3+'),
+          courseClass: item.courseClass ? String(item.courseClass) : undefined,
+          classes: Array.isArray(item.classes)
+            ? item.classes.map((c) => String(c))
+            : undefined,
+        };
+      });
+  }
+
+  // Detect company automatically from TABSweb HTML if present
+  let inferredCompany = defaultCompany;
+  if (/centrum|tut-tut/i.test(trimmed) && !/bobtrafikkskole/i.test(trimmed)) {
+    inferredCompany = 'Centrum';
+  } else if (/bobtrafikkskole|bob tungbil/i.test(trimmed)) {
+    inferredCompany = 'BOB';
+  }
+
+  return parseTabsHtml(trimmed, inferredCompany);
+}
