@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Company } from '../types/course.ts';
 
+const ASSET_BASE = import.meta.env.BASE_URL || './';
+
 export const DEFAULT_LOGO_ASSETS: Record<Company, string> = {
-  BOB: '/assets/aistudio/332283284_6146841438671145_6153102591237374175_n_cfebfaa4.jpg',
-  Centrum: '/assets/aistudio/Gemini_Generated_Image_8c1307f3c3e8f742_11af36ea.jpeg',
+  BOB: `${ASSET_BASE}assets/aistudio/332283284_6146841438671145_6153102591237374175_n_cfebfaa4.jpg`,
+  Centrum: `${ASSET_BASE}assets/aistudio/Gemini_Generated_Image_8c1307f3c3e8f742_11af36ea.jpeg`,
 };
 
 /**

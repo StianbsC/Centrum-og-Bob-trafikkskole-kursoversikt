@@ -7,6 +7,7 @@ import {
   processCourses,
   selectSpotlightCourses,
 } from './utils/tabsParser.ts';
+import { fetchCoursesWithStaticFallback } from './utils/courseFetcher.ts';
 import { computeResponsiveMetrics } from './utils/layoutMath.ts';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { SpotlightPanel } from './components/SpotlightPanel.tsx';
@@ -93,30 +94,36 @@ export default function App() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Fetch live courses directly from BOB & Centrum via Express /api/courses proxy
+  // Fetch latest courses from live Express /api/courses (Render / AI Studio / custom VITE_API_BASE_URL)
+  // or fall back seamlessly to static ./courses.json (GitHub Pages scheduled sync)
   const fetchLiveCourses = useCallback(async (forceRefresh = false) => {
     setIsSyncing(true);
     try {
-      const url = forceRefresh ? '/api/courses?refresh=1' : '/api/courses';
-      const response = await fetch(url, { cache: 'no-store' });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const data = (await response.json()) as {
-        courses?: GroupedCourse[];
-        fetchedAt?: string;
-        source?: 'live' | 'fallback';
-        warnings?: string[];
-      };
+      const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
+      const isGitHubPages =
+        typeof window !== 'undefined' &&
+        window.location.hostname.endsWith('.github.io');
+      const data = await fetchCoursesWithStaticFallback({
+        forceRefresh,
+        apiBaseUrl,
+        baseUrl: import.meta.env.BASE_URL || './',
+        preferStatic: isGitHubPages && !apiBaseUrl,
+      });
 
-      if (Array.isArray(data.courses) && data.courses.length > 0) {
+      if (data && data.courses.length > 0) {
         const incoming = data.courses;
         setCourses((prev) =>
           JSON.stringify(prev) === JSON.stringify(incoming) ? prev : incoming,
         );
         setDataSource(data.source === 'live' ? 'live' : 'fallback');
-        setFetchedAt(data.fetchedAt || new Date().toISOString());
-        setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
+        setFetchedAt(data.fetchedAt);
+        setWarnings(data.warnings);
+      } else {
+        setWarnings((prev) =>
+          prev.length > 0
+            ? prev
+            : ['Viser lagret 2027-oversikt (live-tilkobling utilgjengelig).'],
+        );
       }
     } catch {
       // Keep current/fallback dataset cleanly without disrupting the TV display

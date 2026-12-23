@@ -1,0 +1,1256 @@
+{
+  "courses": [
+    {
+      "id": "BOB|2027-01-05|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-05",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-06|14:15 – 16:15|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-06",
+      "time": "14:15 – 16:15",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-11|16:00 – 18:15|trafikant i mørket|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-01-11",
+      "time": "16:00 – 18:15",
+      "title": "Trafikant i mørket",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 000 kr",
+      "classes": [
+        "TG",
+        "B",
+        "BAut"
+      ],
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
+    },
+    {
+      "id": "BOB|2027-01-11|18:15 – 20:30|trafikant i mørket|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-01-11",
+      "time": "18:15 – 20:30",
+      "title": "Trafikant i mørket",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 000 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3",
+      "statusLabel": "3 plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-01-11|18:15 – 20:30|trafikant i mørket|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-01-11",
+      "time": "18:15 – 20:30",
+      "title": "Trafikant i mørket",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 000 kr",
+      "classes": [
+        "TG",
+        "BAut"
+      ],
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
+    },
+    {
+      "id": "BOB|2027-01-12|16:00 – 18:30|trafikalt grunnkurs uten \"trafikant i mørket\"|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-01-12",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs uten \"Trafikant i mørket\"",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-01-12|16:00 – 18:30|trafikalt grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-01-12",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
+    },
+    {
+      "id": "BOB|2027-01-13|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-13",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-14|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-14",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-01-15|09:00 – 11:15|lastsikringskurs|borgeskogen, borgeskogsvingen 3, 3160 stokke",
+      "company": "Centrum",
+      "date": "2027-01-15",
+      "time": "09:00 – 11:15",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogen, Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 500 kr",
+      "classes": [
+        "BE"
+      ],
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
+    },
+    {
+      "id": "Centrum|2027-01-15|11:45 – 14:00|lastsikringskurs|borgeskogen, borgeskogsvingen 3, 3160 stokke",
+      "company": "Centrum",
+      "date": "2027-01-15",
+      "time": "11:45 – 14:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogen, Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 500 kr",
+      "classes": [
+        "BE"
+      ],
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
+    },
+    {
+      "id": "BOB|2027-01-18|08:00 – 16:00|modul 1-5 ysk godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-18",
+      "time": "08:00 – 16:00",
+      "title": "Modul 1-5 YSK Godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "39 500 kr",
+      "classes": [
+        "YDG"
+      ],
+      "slots": "3",
+      "statusLabel": "3 plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-18|08:00 – 16:00|modul 1-5 ysk persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-18",
+      "time": "08:00 – 16:00",
+      "title": "Modul 1-5 YSK Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "39 500 kr",
+      "classes": [
+        "YDP"
+      ],
+      "slots": "2",
+      "statusLabel": "2 plasser",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-25|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-25",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "1",
+      "statusLabel": "1 plass",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-25|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-25",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
+    },
+    {
+      "id": "BOB|2027-01-27|09:00 – 16:00|etterutdanning utvidelse fra godstransport til persontransport- 1 dag|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-27",
+      "time": "09:00 – 16:00",
+      "title": "Etterutdanning utvidelse fra godstransport til persontransport- 1 dag",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "2 000 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "1",
+      "statusLabel": "1 plass",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-01-27|09:00 – 16:00|etterutdanning utvidelse fra persontransport til godstransport- 1 dag|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-01-27",
+      "time": "09:00 – 16:00",
+      "title": "Etterutdanning utvidelse fra persontransport til godstransport- 1 dag",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "2 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "1",
+      "statusLabel": "1 plass",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-02-01|08:00 – 16:00|utvidelse av yrkessjåførkompetanse modul 3, 4 og 5 gods|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-02-01",
+      "time": "08:00 – 16:00",
+      "title": "Utvidelse av yrkessjåførkompetanse modul 3, 4 og 5 Gods",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "19 500 kr",
+      "classes": [
+        "YDG"
+      ],
+      "slots": "2",
+      "statusLabel": "2 plasser",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-02-17|13:30 – 15:30|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-02-17",
+      "time": "13:30 – 15:30",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-02-18|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-02-18",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-02|16:00 – 18:30|trafikalt grunnkurs uten \"trafikant i mørket\"|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-03-02",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs uten \"Trafikant i mørket\"",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-03-02|16:00 – 18:30|trafikalt grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-03-02",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-03|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-03-03",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-04|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-03-04",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-08|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-03-08",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "1",
+      "statusLabel": "1 plass",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-08|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-03-08",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-10|17:00 – 19:30|grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-03-10",
+      "time": "17:00 – 19:30",
+      "title": "Grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "1 650 kr",
+      "classes": [
+        "A2"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-10|17:00 – 19:30|grunnkurs mc|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-03-10",
+      "time": "17:00 – 19:30",
+      "title": "Grunnkurs MC",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "1 650 kr",
+      "classes": [
+        "A1",
+        "A"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-03-10|17:00 – 19:30|grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-03-10",
+      "time": "17:00 – 19:30",
+      "title": "Grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "1 650 kr",
+      "classes": [
+        "A1",
+        "A2",
+        "A"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-03-17|13:30 – 15:30|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-03-17",
+      "time": "13:30 – 15:30",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-06|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-06",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-07|13:30 – 15:30|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-07",
+      "time": "13:30 – 15:30",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-12|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-12",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-12|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-12",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-14|09:00 – 16:00|etterutdanning utvidelse fra godstransport til persontransport- 1 dag|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-14",
+      "time": "09:00 – 16:00",
+      "title": "Etterutdanning utvidelse fra godstransport til persontransport- 1 dag",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "2 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "3",
+      "statusLabel": "3 plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-14|09:00 – 16:00|etterutdanning utvidelse fra persontransport til godstransport- 1 dag|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-14",
+      "time": "09:00 – 16:00",
+      "title": "Etterutdanning utvidelse fra persontransport til godstransport- 1 dag",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "2 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "2",
+      "statusLabel": "2 plasser",
+      "statusTone": "low",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-21|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-21",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-22|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-22",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-26|08:00 – 16:00|modul 1-5 ysk godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-26",
+      "time": "08:00 – 16:00",
+      "title": "Modul 1-5 YSK Godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "39 500 kr",
+      "classes": [
+        "YDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-04-26|08:00 – 16:00|modul 1-5 ysk persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-04-26",
+      "time": "08:00 – 16:00",
+      "title": "Modul 1-5 YSK Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "39 500 kr",
+      "classes": [
+        "YDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-05-05|13:30 – 15:30|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-05-05",
+      "time": "13:30 – 15:30",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-05-18|16:00 – 18:30|trafikalt grunnkurs uten \"trafikant i mørket\"|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-05-18",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs uten \"Trafikant i mørket\"",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-05-18|16:00 – 18:30|trafikalt grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-05-18",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-05-27|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-05-27",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-05-31|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-05-31",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-05-31|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-05-31",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-06-09|13:30 – 15:30|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-06-09",
+      "time": "13:30 – 15:30",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-06-16|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-06-16",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-06-17|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-06-17",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-08-10|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-08-10",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-08-11|13:30 – 15:30|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-08-11",
+      "time": "13:30 – 15:30",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "Fra 1 500 kr",
+      "classes": [
+        "B96",
+        "BE",
+        "D1E"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-08-23|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-08-23",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-08-23|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-08-23",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-08-24|16:00 – 18:30|trafikalt grunnkurs uten \"trafikant i mørket\"|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-08-24",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs uten \"Trafikant i mørket\"",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-08-24|16:00 – 18:30|trafikalt grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-08-24",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-09-01|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-09-01",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-09-02|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-09-02",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-09-21|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-09-21",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-09-27|08:00 – 16:00|modul 1-5 ysk godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-09-27",
+      "time": "08:00 – 16:00",
+      "title": "Modul 1-5 YSK Godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "39 500 kr",
+      "classes": [
+        "YDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-09-27|08:00 – 16:00|modul 1-5 ysk persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-09-27",
+      "time": "08:00 – 16:00",
+      "title": "Modul 1-5 YSK Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "39 500 kr",
+      "classes": [
+        "YDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-10-04|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-10-04",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-10-04|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-10-04",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-10-19|16:00 – 18:30|trafikalt grunnkurs uten \"trafikant i mørket\"|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-10-19",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs uten \"Trafikant i mørket\"",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-10-19|16:00 – 18:30|trafikalt grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-10-19",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-11-03|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-11-03",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-11-04|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-11-04",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-11-09|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-11-09",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-11-30|16:00 – 18:30|trafikalt grunnkurs uten \"trafikant i mørket\"|snorres gate 14, 3110 tønsberg",
+      "company": "BOB",
+      "date": "2027-11-30",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs uten \"Trafikant i mørket\"",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "Centrum|2027-11-30|16:00 – 18:30|trafikalt grunnkurs|snorres gate 14, 3110 tønsberg",
+      "company": "Centrum",
+      "date": "2027-11-30",
+      "time": "16:00 – 18:30",
+      "title": "Trafikalt grunnkurs",
+      "location": "Snorres gate 14, 3110 Tønsberg",
+      "price": "2 200 kr",
+      "classes": [
+        "TG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-12-06|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-12-06",
+      "time": "08:00 – 16:00",
+      "title": "Full etterutdanning godstransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 000 kr",
+      "classes": [
+        "EYDG"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-12-06|08:00 – 16:00|full etterutdanning persontransport|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-12-06",
+      "time": "08:00 – 16:00",
+      "title": "Full Etterutdanning Persontransport",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "10 500 kr",
+      "classes": [
+        "EYDP"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-12-14|13:30 – 15:45|grunnkurs tyngre kjøretøy|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-12-14",
+      "time": "13:30 – 15:45",
+      "title": "Grunnkurs tyngre kjøretøy",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "1 900 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-12-15|08:00 – 16:00|lastsikringskurs|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-12-15",
+      "time": "08:00 – 16:00",
+      "title": "Lastsikringskurs",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 400 kr",
+      "classes": [
+        "C1",
+        "C"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    },
+    {
+      "id": "BOB|2027-12-16|08:00 – 16:00|ulykkesberedskap|borgeskogsvingen 3, 3160 stokke",
+      "company": "BOB",
+      "date": "2027-12-16",
+      "time": "08:00 – 16:00",
+      "title": "Ulykkesberedskap",
+      "location": "Borgeskogsvingen 3, 3160 Stokke",
+      "price": "4 100 kr",
+      "classes": [
+        "C1",
+        "C",
+        "D1",
+        "D"
+      ],
+      "slots": "3+",
+      "statusLabel": "3+ plasser",
+      "statusTone": "open",
+      "isFull": false
+    }
+  ],
+  "fetchedAt": "2026-12-23T13:09:01.454Z",
+  "source": "live",
+  "counts": {
+    "BOB": 64,
+    "Centrum": 10
+  },
+  "warnings": []
+}
