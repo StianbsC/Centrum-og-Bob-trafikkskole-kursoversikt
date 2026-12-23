@@ -42,8 +42,9 @@ test('computeResponsiveMetrics adapts across 16:9, 9:16, narrow portrait, and sh
 
 test('computePageSize guarantees rows never crush or clip and always returns >= 1', () => {
   assert.equal(computePageSize(800, 84, 11), 8);
-  assert.equal(computePageSize(480, 72, 9), 5);
+  assert.equal(computePageSize(480, 72, 9), 6); // 6*72 + 5*9 = 477 <= 478
   assert.equal(computePageSize(1300, 114, 12), 10);
+  assert.equal(computePageSize(1800, 70, 8), 23); // Ultra-tall 5:20 displays pack > 16 rows
   assert.equal(computePageSize(40, 80, 10), 1);
   assert.equal(computePageSize(0, 80, 10), 1);
 });

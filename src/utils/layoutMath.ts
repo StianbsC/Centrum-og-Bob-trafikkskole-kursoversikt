@@ -14,8 +14,8 @@ export function computeResponsiveMetrics(
   if (isPortrait) {
     const spotlightCount = viewportWidth <= 820 ? 2 : 3;
     const targetRowHeight =
-      viewportWidth >= 980 ? 86 : viewportWidth >= 680 ? 82 : 92;
-    const rowGap = viewportWidth >= 980 ? 11 : 9;
+      viewportWidth >= 980 ? 75 : viewportWidth >= 640 ? 68 : 67;
+    const rowGap = viewportWidth >= 980 ? 9 : viewportWidth >= 640 ? 8 : 7;
 
     return {
       mode: 'portrait',
@@ -35,10 +35,10 @@ export function computeResponsiveMetrics(
   const isCompactLandscape = !isWideLandscape;
 
   if (isWideLandscape) {
-    // 6-column wide landscape row cards (uniform height per row)
+    // Wide landscape rows (uniform single-line height per row, calibrated to real rendered pixels)
     const targetRowHeight =
-      viewportHeight >= 1000 ? 78 : viewportHeight >= 820 ? 72 : 66;
-    const rowGap = viewportHeight >= 1000 ? 10 : 8;
+      viewportHeight >= 1000 ? 73 : viewportHeight >= 820 ? 68 : 66;
+    const rowGap = viewportHeight >= 1000 ? 9 : 7;
 
     return {
       mode: 'wide-landscape',
@@ -53,9 +53,9 @@ export function computeResponsiveMetrics(
     };
   }
 
-  // Compact landscape (<1180px wide): spacious 4-column card layout so titles never truncate
-  const targetRowHeight = viewportHeight >= 760 ? 86 : 80;
-  const rowGap = 8;
+  // Compact landscape (<1180px wide): spacious wrapping card layout so titles never truncate
+  const targetRowHeight = viewportHeight >= 760 ? 74 : 68;
+  const rowGap = 7;
 
   return {
     mode: 'compact-landscape',
@@ -82,16 +82,16 @@ export function computePageSize(
   if (!Number.isFinite(availableHeightPx) || availableHeightPx <= 0) {
     return 1;
   }
-  const safeRowHeight = Math.max(56, targetRowHeightPx);
+  const safeRowHeight = Math.max(54, targetRowHeightPx);
   const safeGap = Math.max(4, rowGapPx);
-  const usable = Math.max(0, availableHeightPx - 4);
+  const usable = Math.max(0, availableHeightPx - 2);
   const count = Math.floor((usable + safeGap) / (safeRowHeight + safeGap));
-  return Math.max(1, Math.min(16, count));
+  return Math.max(1, Math.min(50, count));
 }
 
 /**
  * Estimates the rendered pixel height of a single course row card based on
- * container width and wrapping behavior so multi-line titles never overflow.
+ * container width and wrapping behavior so pages pack tightly without clipping.
  */
 export function estimateRowHeight(
   course: GroupedCourse,
@@ -99,45 +99,48 @@ export function estimateRowHeight(
   containerWidthPx: number,
 ): number {
   if (!metrics.useCompactRowCard) {
-    // Wide landscape 6-column rows are single-line truncated titles + 1-line location
+    // Wide landscape rows are single-line truncated titles + 1-line location
     return metrics.targetRowHeight;
   }
 
-  // Compact / portrait card: estimate center column width (minus stripe, date, optional logo col, price col)
   const effectiveWidth = Math.max(240, containerWidthPx || 720);
+  const hasDedicatedLogoCol = effectiveWidth >= 640;
   const dateColWidth = Math.min(140, Math.max(86, effectiveWidth * 0.15));
-  const logoColWidth = effectiveWidth >= 640 ? Math.min(126, Math.max(94, effectiveWidth * 0.115)) : 0;
-  const priceColWidth = Math.min(148, Math.max(96, effectiveWidth * 0.17));
+  const logoColWidth = hasDedicatedLogoCol
+    ? Math.min(126, Math.max(94, effectiveWidth * 0.115))
+    : 0;
+  const priceColWidth = Math.min(148, Math.max(92, effectiveWidth * 0.165));
+  const horizPadding = hasDedicatedLogoCol ? 32 : 18;
   const centerWidth = Math.max(
     110,
-    effectiveWidth - 8 - dateColWidth - logoColWidth - priceColWidth - 32,
+    effectiveWidth - 8 - dateColWidth - logoColWidth - priceColWidth - horizPadding,
   );
 
   // Average bold character width at clamp(0.86rem..1.16rem)
-  const approxCharPx = effectiveWidth >= 900 ? 9.6 : effectiveWidth >= 600 ? 8.6 : 7.8;
+  const approxCharPx = effectiveWidth >= 960 ? 9.4 : effectiveWidth >= 640 ? 7.6 : 7.3;
   const charsPerLine = Math.max(12, Math.floor(centerWidth / approxCharPx));
   const titleLines = Math.max(1, Math.ceil(course.title.length / charsPerLine));
 
-  // Estimate if meta pills + location wrap onto a 2nd meta line (logo is inline only on < 640px)
-  const inlineLogoChars = effectiveWidth < 640 ? 12 : 0;
-  const metaTextLen =
-    inlineLogoChars +
-    course.classes.join(' · ').length +
-    course.location.length +
-    8;
-  const metaCharsPerLine = Math.max(18, Math.floor(centerWidth / 7.2));
-  const metaLines = Math.max(1, Math.ceil(metaTextLen / metaCharsPerLine));
+  // Metadata row: on >= 640px logo sits in its own column; on < 640px logo sits inline
+  const classStr = course.classes.join(' · ');
+  const classPillPx = classStr ? classStr.length * 6.4 + 22 : 0;
+  const locPx = course.location ? course.location.length * 6.4 + 22 : 0;
+  const inlineLogoPx = hasDedicatedLogoCol ? 0 : 74;
+  const totalMetaPx = inlineLogoPx + classPillPx + locPx + 14;
+  const metaLines = Math.max(1, Math.ceil(totalMetaPx / Math.max(100, centerWidth)));
 
-  const extraTitleHeight = Math.max(0, titleLines - 1) * 24;
-  const extraMetaHeight = Math.max(0, metaLines - 1) * 24;
+  const lineH = effectiveWidth >= 960 ? 25 : effectiveWidth >= 640 ? 21 : 20;
+  const metaLineH = 20;
+  const extraTitleHeight = Math.max(0, titleLines - 1) * lineH;
+  const extraMetaHeight = Math.max(0, metaLines - 1) * metaLineH;
 
   return metrics.targetRowHeight + extraTitleHeight + extraMetaHeight;
 }
 
 /**
- * Builds deterministic, strictly sequential pages of courses that fit comfortably
- * inside the measured container height. Every course appears exactly once in exact
- * chronological order — never skipped, duplicated, or reshuffled mid-rotation.
+ * Builds deterministic, strictly sequential pages of courses that fill the
+ * available container height without clipping. Every course appears exactly once
+ * in chronological order — never skipped, duplicated, or reshuffled mid-rotation.
  */
 export function buildSequentialPages(
   courses: GroupedCourse[],
@@ -147,7 +150,7 @@ export function buildSequentialPages(
 ): GroupedCourse[][] {
   if (courses.length === 0) return [];
 
-  const safeHeight = Math.max(80, availableHeightPx - 6);
+  const safeHeight = Math.max(80, availableHeightPx - 2);
   const gap = Math.max(4, metrics.rowGap);
 
   if (!metrics.useCompactRowCard) {

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "sync-courses": "node scripts/sync-courses.ts",
+    "sync-courses": "tsx scripts/sync-courses.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

@@ -34,7 +34,7 @@ export function ScheduleRowCard({
         <div className={`w-2 shrink-0 ${stripeColor}`} aria-hidden="true" />
 
         {/* Col 2: Date & Time (generous fixed width so dates never crush) */}
-        <div className="shrink-0 w-[clamp(86px,15vw,140px)] flex flex-col justify-center px-[clamp(8px,1.4vw,15px)] py-2.5 border-r border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40">
+        <div className="shrink-0 w-[clamp(86px,15vw,140px)] flex flex-col justify-center px-[clamp(8px,1.4vw,15px)] py-2 sm:py-2.5 border-r border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40">
           <div className="flex items-baseline gap-1 whitespace-nowrap">
             <span className="text-[clamp(0.7rem,1.35vw,0.88rem)] font-bold text-slate-500 dark:text-slate-400">
               {d.weekday}
@@ -60,11 +60,11 @@ export function ScheduleRowCard({
         </div>
 
         {/* Col 3: Full wrapping Course Title + Class pill + Location (plus logo inline on < 640px mobile) */}
-        <div className="flex-1 min-w-0 flex flex-col justify-center px-[clamp(9px,1.6vw,18px)] py-2.5 gap-1.5">
+        <div className="flex-1 min-w-0 flex flex-col justify-center px-[clamp(9px,1.6vw,18px)] py-2 sm:py-2.5 gap-1 sm:gap-1.5">
           <h3 className="text-[clamp(0.86rem,1.8vw,1.16rem)] font-bold text-slate-900 dark:text-white leading-snug break-words">
             {course.title}
           </h3>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <span className="sm:hidden inline-flex">
               <MiniLogoBadge
                 company={course.company}
@@ -83,7 +83,7 @@ export function ScheduleRowCard({
         </div>
 
         {/* Col 4: Price + Status pill stacked cleanly on the right */}
-        <div className="shrink-0 flex flex-col items-end justify-center gap-1.5 px-[clamp(8px,1.5vw,18px)] py-2.5 text-right">
+        <div className="shrink-0 flex flex-col items-end justify-center gap-1.5 px-[clamp(8px,1.5vw,18px)] py-2 sm:py-2.5 text-right">
           <span className="text-[clamp(0.82rem,1.6vw,1.12rem)] font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
             {course.price}
           </span>

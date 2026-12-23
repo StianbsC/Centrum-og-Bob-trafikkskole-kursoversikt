@@ -1,13 +1,35 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fetchLiveCoursePayload } from '../src/utils/liveSources.ts';
+import { FALLBACK_RAW_COURSES } from '../src/data/fallbackCourses.ts';
+import { fetchLiveCoursePayload, type CourseApiPayload } from '../src/utils/liveSources.ts';
+import { processCourses } from '../src/utils/tabsParser.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function main() {
-  const payload = await fetchLiveCoursePayload();
+  let payload: CourseApiPayload;
+  try {
+    payload = await fetchLiveCoursePayload();
+  } catch (err) {
+    const fallback = processCourses(FALLBACK_RAW_COURSES);
+    payload = {
+      courses: fallback,
+      fetchedAt: new Date().toISOString(),
+      source: 'fallback',
+      counts: {
+        BOB: fallback.filter((c) => c.company === 'BOB').length,
+        Centrum: fallback.filter((c) => c.company === 'Centrum').length,
+      },
+      warnings: [
+        err instanceof Error
+          ? err.message
+          : 'Midlertidig feil ved henting av live kursdata.',
+      ],
+    };
+  }
+
   const outPath = path.resolve(__dirname, '..', 'public', 'courses.json');
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
@@ -20,7 +42,4 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error('Failed to sync courses:', err);
-  process.exit(1);
-});
+main();
