@@ -229,10 +229,10 @@
       "classes": [
         "BE"
       ],
-      "slots": "3+",
-      "statusLabel": "3+ plasser",
-      "statusTone": "open",
-      "isFull": false
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
     },
     {
       "id": "Centrum|2027-01-22|11:45 – 14:00|lastsikringskurs|borgeskogen, borgeskogsvingen 3, 3160 stokke",
@@ -245,10 +245,10 @@
       "classes": [
         "BE"
       ],
-      "slots": "3+",
-      "statusLabel": "3+ plasser",
-      "statusTone": "open",
-      "isFull": false
+      "slots": "Fullt",
+      "statusLabel": "Fullt",
+      "statusTone": "full",
+      "isFull": true
     },
     {
       "id": "BOB|2027-01-25|08:00 – 16:00|full etterutdanning godstransport|borgeskogsvingen 3, 3160 stokke",
@@ -1278,7 +1278,7 @@
       "isFull": false
     }
   ],
-  "fetchedAt": "2026-12-23T13:15:28.231Z",
+  "fetchedAt": "2026-12-25T13:25:58.258Z",
   "source": "live",
   "counts": {
     "BOB": 64,
