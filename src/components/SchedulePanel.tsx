@@ -102,21 +102,99 @@ export function SchedulePanel({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  const [calibration, setCalibration] = useState<{
+    sig: string;
+    measuredWideRowH: number;
+    slackPx: number;
+  }>({ sig: '', measuredWideRowH: 0, slackPx: 0 });
+
+  const layoutSig = `${containerSize.width}x${containerSize.height}:${metrics.mode}:${metrics.targetRowHeight}:${metrics.rowGap}`;
+  const activeMeasuredWideRowH =
+    calibration.sig === layoutSig ? calibration.measuredWideRowH : 0;
+  const activeSlackPx = calibration.sig === layoutSig ? calibration.slackPx : 0;
+
+  const effectiveMetrics = useMemo<ResponsiveMetrics>(() => {
+    if (metrics.useCompactRowCard || activeMeasuredWideRowH <= metrics.targetRowHeight) {
+      return metrics;
+    }
+    return { ...metrics, targetRowHeight: activeMeasuredWideRowH };
+  }, [metrics, activeMeasuredWideRowH]);
+
+  const effectiveAvailableHeight = Math.max(80, containerSize.height - activeSlackPx);
+
   // Pre-compute strictly sequential, non-overlapping pages that fit containerSize cleanly
   const pages = useMemo(
     () =>
       buildSequentialPages(
         courses,
-        containerSize.height,
+        effectiveAvailableHeight,
         containerSize.width,
-        metrics,
+        effectiveMetrics,
       ),
-    [courses, containerSize.height, containerSize.width, metrics],
+    [courses, effectiveAvailableHeight, containerSize.width, effectiveMetrics],
   );
 
   const totalPages = Math.max(1, pages.length);
   const safePageIndex = ((pageIndex % totalPages) + totalPages) % totalPages;
   const visibleRows = pages[safePageIndex] ?? [];
+
+  // Synchronous pre-paint DOM guard: if OS fonts, browser zoom, or wrapping ever make
+  // the last row extend past the container bottom, calibrate and reflow before paint.
+  useLayoutEffect(() => {
+    const el = listContainerRef.current;
+    if (!el || visibleRows.length <= 1) return;
+
+    const listRect = el.getBoundingClientRect();
+    if (listRect.height <= 0) return;
+
+    const rowEls = el.querySelectorAll<HTMLElement>('[data-testid="schedule-row"]');
+    if (rowEls.length <= 1) return;
+
+    let nextWideRowH = activeMeasuredWideRowH;
+    if (!metrics.useCompactRowCard) {
+      let maxActualH = 0;
+      rowEls.forEach((row) => {
+        const h = row.getBoundingClientRect().height;
+        if (h > maxActualH) maxActualH = h;
+      });
+      const ceiled = Math.ceil(maxActualH);
+      if (ceiled > effectiveMetrics.targetRowHeight) {
+        nextWideRowH = ceiled;
+      }
+    }
+
+    if (nextWideRowH !== activeMeasuredWideRowH) {
+      setCalibration({
+        sig: layoutSig,
+        measuredWideRowH: nextWideRowH,
+        slackPx: activeSlackPx,
+      });
+      return;
+    }
+
+    const lastRect = rowEls[rowEls.length - 1].getBoundingClientRect();
+    const overflowPx = Math.max(
+      lastRect.bottom - listRect.bottom,
+      el.scrollHeight - el.clientHeight,
+    );
+
+    if (overflowPx > 0.5 && activeSlackPx < containerSize.height * 0.5) {
+      const bump = Math.ceil(overflowPx) + 2;
+      setCalibration({
+        sig: layoutSig,
+        measuredWideRowH: activeMeasuredWideRowH,
+        slackPx: activeSlackPx + bump,
+      });
+    }
+  }, [
+    layoutSig,
+    activeMeasuredWideRowH,
+    activeSlackPx,
+    effectiveMetrics.targetRowHeight,
+    metrics.useCompactRowCard,
+    containerSize.height,
+    visibleRows,
+  ]);
 
   const totalPagesRef = useRef(totalPages);
   totalPagesRef.current = totalPages;

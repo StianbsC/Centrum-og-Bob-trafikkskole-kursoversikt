@@ -137,3 +137,18 @@ test('rotation interval clamps safely within 3-120 seconds and parses stored val
   assert.equal(parseStoredRotationSeconds('2'), 3);
   assert.equal(parseStoredRotationSeconds('200'), 120);
 });
+
+test('16:9 scaled and browser-window viewports reserve accurate cqw row height so the bottom row never clips', () => {
+  const scaled125 = computeResponsiveMetrics(1536, 864);
+  assert.ok(scaled125.targetRowHeight >= 73);
+  assert.equal(computePageSize(597, scaled125.targetRowHeight, scaled125.rowGap), 7);
+
+  const hdPlus = computeResponsiveMetrics(1600, 900);
+  assert.ok(hdPlus.targetRowHeight >= 75);
+  assert.equal(computePageSize(627, hdPlus.targetRowHeight, hdPlus.rowGap), 7);
+
+  const maximized1080 = computeResponsiveMetrics(1920, 960);
+  assert.ok(maximized1080.targetRowHeight >= 75);
+  assert.equal(computePageSize(675, maximized1080.targetRowHeight, maximized1080.rowGap), 8);
+});
+

@@ -86,9 +86,17 @@ export function computeResponsiveMetrics(
   const isCompactLandscape = !isWideLandscape;
 
   if (isWideLandscape) {
-    // Wide landscape rows (uniform single-line height per row, calibrated to real rendered pixels)
+    // Wide landscape row typography scales with cqw (viewportWidth), so targetRowHeight
+    // must track viewportWidth rather than viewportHeight to prevent bottom-row clipping
+    // on scaled 16:9 displays (e.g. 1536x864, 1600x900, or maximized 1920x960 browsers).
     const targetRowHeight =
-      viewportHeight >= 1000 ? 73 : viewportHeight >= 820 ? 68 : 66;
+      viewportWidth >= 1560
+        ? 75
+        : viewportWidth >= 1480
+          ? 73
+          : viewportWidth >= 1400
+            ? 70
+            : 68;
     const rowGap = viewportHeight >= 1000 ? 9 : 7;
 
     return {
