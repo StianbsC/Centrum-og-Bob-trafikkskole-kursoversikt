@@ -1,4 +1,5 @@
 import type { GroupedCourse } from '../types/course.ts';
+import { sanitizeGroupedCourses } from './tabsParser.ts';
 
 export interface CourseFetchResult {
   courses: GroupedCourse[];
@@ -9,7 +10,14 @@ export interface CourseFetchResult {
 }
 
 interface RawCoursesResponse {
-  courses?: GroupedCourse[];
+  courses?: unknown;
+  fetchedAt?: string;
+  source?: 'live' | 'fallback';
+  warnings?: string[];
+}
+
+interface ValidatedCoursesResponse {
+  courses: GroupedCourse[];
   fetchedAt?: string;
   source?: 'live' | 'fallback';
   warnings?: string[];
@@ -23,15 +31,24 @@ function normalizeBaseUrl(baseUrl: string): string {
 async function tryFetchJson(
   url: string,
   fetchImpl: typeof fetch,
-): Promise<RawCoursesResponse | null> {
+): Promise<ValidatedCoursesResponse | null> {
   try {
     const response = await fetchImpl(url, { cache: 'no-store' });
     if (!response.ok) return null;
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.toLowerCase().includes('json')) return null;
-    const data = (await response.json()) as RawCoursesResponse;
-    if (!Array.isArray(data.courses) || data.courses.length === 0) return null;
-    return data;
+    const data = (await response.json()) as RawCoursesResponse | null;
+    if (!data || typeof data !== 'object') return null;
+    const courses = sanitizeGroupedCourses(data.courses);
+    if (courses.length === 0) return null;
+    return {
+      courses,
+      fetchedAt: typeof data.fetchedAt === 'string' ? data.fetchedAt : undefined,
+      source: data.source === 'live' ? 'live' : 'fallback',
+      warnings: Array.isArray(data.warnings)
+        ? data.warnings.filter((w): w is string => typeof w === 'string')
+        : [],
+    };
   } catch {
     return null;
   }

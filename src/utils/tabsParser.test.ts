@@ -8,6 +8,7 @@ import {
   parseNorwegianDateToIso,
   parseTabsHtml,
   processCourses,
+  sanitizeGroupedCourses,
   sanitizeLocation,
   selectSpotlightCourses,
 } from './tabsParser.ts';
@@ -254,4 +255,43 @@ test('processCourses merges multi-class entries with differing prices into Fra <
   assert.deepEqual(grouped[0].classes, ['B96', 'BE', 'D1E']);
   assert.equal(grouped[0].price, 'Fra 1 500 kr');
 });
+
+test('decodeHtmlEntities safely ignores out-of-range Unicode code points without throwing', () => {
+  assert.equal(decodeHtmlEntities('Test &#9999999999; og &#x110000; ok'), 'Test &#9999999999; og &#x110000; ok');
+  assert.equal(decodeHtmlEntities('Valid &#65; &#x42;'), 'Valid A B');
+});
+
+test('parseNorwegianDateToIso rejects impossible calendar dates like Feb 31 while accepting leap day', () => {
+  assert.equal(parseNorwegianDateToIso('2027-02-31'), null);
+  assert.equal(parseNorwegianDateToIso('31.02.27'), null);
+  assert.equal(parseNorwegianDateToIso('31.04.27'), null);
+  assert.equal(parseNorwegianDateToIso('29.02.27'), null);
+  assert.equal(parseNorwegianDateToIso('29.02.28'), '2028-02-29');
+});
+
+test('sanitizeGroupedCourses drops null/corrupt entries and normalizes partial records safely', () => {
+  const sanitized = sanitizeGroupedCourses([
+    null,
+    undefined,
+    42,
+    { bad: true },
+    { date: '2027-02-31', title: 'Impossible date' },
+    {
+      company: 'Centrum',
+      date: '2027-06-15',
+      title: 'Trafikant i mørket',
+      classes: ['TG', 123, null],
+      slots: '2',
+    },
+  ]);
+
+  assert.equal(sanitized.length, 1);
+  assert.equal(sanitized[0].company, 'Centrum');
+  assert.equal(sanitized[0].date, '2027-06-15');
+  assert.deepEqual(sanitized[0].classes, ['TG']);
+  assert.equal(sanitized[0].statusLabel, '2 plasser');
+  assert.equal(sanitized[0].statusTone, 'low');
+  assert.equal(sanitized[0].isFull, false);
+});
+
 

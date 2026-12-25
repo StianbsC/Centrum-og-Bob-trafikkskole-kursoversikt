@@ -12,14 +12,14 @@ export function ClassPill({
 
   const sizeClasses =
     size === 'sm'
-      ? 'px-2 py-0.5 text-[clamp(11px,0.85vw,12px)]'
-      : 'px-2.5 py-1 text-[clamp(11px,0.92vw,13px)]';
+      ? 'px-2 py-0.5 text-[clamp(11px,0.85cqw,12px)]'
+      : 'px-2.5 py-1 text-[clamp(11px,0.92cqw,13px)]';
 
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full font-semibold leading-tight whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 ${sizeClasses}`}
+      className={`inline-flex items-center justify-center max-w-full rounded-full font-semibold leading-tight whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 ${sizeClasses}`}
     >
-      {label}
+      <span className="truncate">{label}</span>
     </span>
   );
 }
@@ -42,8 +42,8 @@ export function StatusPill({
 
   const sizeClasses =
     size === 'sm'
-      ? 'px-2.5 py-0.5 text-[clamp(11px,0.85vw,12px)]'
-      : 'px-3 py-1 text-[clamp(12px,0.95vw,14px)]';
+      ? 'px-2.5 py-0.5 text-[clamp(11px,0.85cqw,12px)]'
+      : 'px-3 py-1 text-[clamp(12px,0.95cqw,14px)]';
 
   return (
     <span

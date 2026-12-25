@@ -1,23 +1,42 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Company, GroupedCourse } from './types/course.ts';
 import { FALLBACK_RAW_COURSES } from './data/fallbackCourses.ts';
 import {
   getLocalIsoDate,
   parseManualImport,
   processCourses,
+  sanitizeGroupedCourses,
   selectSpotlightCourses,
 } from './utils/tabsParser.ts';
 import { fetchCoursesWithStaticFallback } from './utils/courseFetcher.ts';
-import { computeResponsiveMetrics } from './utils/layoutMath.ts';
+import {
+  clampRotationSeconds,
+  computeResponsiveMetrics,
+  getEffectiveViewport,
+  getNextRotation,
+  parseStoredRotation,
+  parseStoredRotationSeconds,
+  type ScreenRotation,
+} from './utils/layoutMath.ts';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { SpotlightPanel } from './components/SpotlightPanel.tsx';
 import { SchedulePanel } from './components/SchedulePanel.tsx';
-import { DataSettingsModal } from './components/DataSettingsModal.tsx';
+import { EnrollmentFooter } from './components/EnrollmentFooter.tsx';
+
+const DataSettingsModal = lazy(() =>
+  import('./components/DataSettingsModal.tsx').then((m) => ({
+    default: m.DataSettingsModal,
+  })),
+);
 
 const THEME_STORAGE_KEY = 'kursoversikt_theme';
+const ROTATION_STORAGE_KEY = 'kursoversikt_rotation';
+const PAUSED_STORAGE_KEY = 'kursoversikt_paused';
+const INTERVAL_STORAGE_KEY = 'kursoversikt_interval_seconds';
 const BOB_LOGO_KEY = 'kursoversikt_logo_bob';
 const CENTRUM_LOGO_KEY = 'kursoversikt_logo_centrum';
 const PREFER_SVG_KEY = 'kursoversikt_prefer_svg';
+const MANUAL_COURSES_KEY = 'kursoversikt_manual_courses';
 const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000; // Re-sync live from both websites every 5 minutes
 
 function readLocalStorage(key: string): string | null {
@@ -28,16 +47,57 @@ function readLocalStorage(key: string): string | null {
   }
 }
 
-function writeLocalStorage(key: string, value: string | null) {
+function writeLocalStorage(key: string, value: string | null): boolean {
   try {
     if (value === null) {
       window.localStorage.removeItem(key);
     } else {
       window.localStorage.setItem(key, value);
     }
+    return true;
   } catch {
     // Ignore storage quota / privacy mode errors
+    return false;
   }
+}
+
+function readStoredLogo(key: string): string | null {
+  const raw = readLocalStorage(key);
+  if (!raw) return null;
+  if (raw.startsWith('data:image/')) {
+    return raw;
+  }
+  writeLocalStorage(key, null);
+  return null;
+}
+
+function areCoursesEqual(a: GroupedCourse[], b: GroupedCourse[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const ca = a[i];
+    const cb = b[i];
+    if (
+      ca.id !== cb.id ||
+      ca.company !== cb.company ||
+      ca.date !== cb.date ||
+      ca.time !== cb.time ||
+      ca.title !== cb.title ||
+      ca.location !== cb.location ||
+      ca.price !== cb.price ||
+      ca.slots !== cb.slots ||
+      ca.statusLabel !== cb.statusLabel ||
+      ca.statusTone !== cb.statusTone ||
+      ca.isFull !== cb.isFull ||
+      ca.classes.length !== cb.classes.length
+    ) {
+      return false;
+    }
+    for (let j = 0; j < ca.classes.length; j++) {
+      if (ca.classes[j] !== cb.classes[j]) return false;
+    }
+  }
+  return true;
 }
 
 export default function App() {
@@ -46,18 +106,54 @@ export default function App() {
     return readLocalStorage(THEME_STORAGE_KEY) === 'dark';
   });
 
+  // Saved screen mounting orientation (0°, 90°, 180°, 270°), persisted in localStorage
+  const [rotation, setRotation] = useState<ScreenRotation>(() => {
+    return parseStoredRotation(readLocalStorage(ROTATION_STORAGE_KEY));
+  });
+
+  const [isPaused, setIsPaused] = useState<boolean>(() => {
+    return readLocalStorage(PAUSED_STORAGE_KEY) === 'true';
+  });
+  const [rotationSeconds, setRotationSeconds] = useState<number>(() => {
+    return parseStoredRotationSeconds(readLocalStorage(INTERVAL_STORAGE_KEY));
+  });
+  const [pageMeta, setPageMeta] = useState<{ current: number; total: number }>({
+    current: 1,
+    total: 1,
+  });
+  const [navCommand, setNavCommand] = useState<{ delta: number; seq: number } | null>(null);
+
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1920,
     height: typeof window !== 'undefined' ? window.innerHeight : 1080,
   }));
 
-  // Immediate built-in fallback dataset so screen renders with zero empty flash
+  const [initialManual] = useState<GroupedCourse[] | null>(() => {
+    const raw = readLocalStorage(MANUAL_COURSES_KEY);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      const sanitized = sanitizeGroupedCourses(parsed);
+      if (sanitized.length > 0) {
+        return sanitized;
+      }
+    } catch {
+      // Malformed JSON
+    }
+    writeLocalStorage(MANUAL_COURSES_KEY, null);
+    return null;
+  });
+
+  // Immediate built-in fallback dataset (or restored manual import) so screen renders with zero empty flash
   const [courses, setCourses] = useState<GroupedCourse[]>(() =>
-    processCourses(FALLBACK_RAW_COURSES),
+    initialManual ?? processCourses(FALLBACK_RAW_COURSES),
   );
-  const [dataSource, setDataSource] = useState<'live' | 'fallback' | 'manual'>('fallback');
+  const [dataSource, setDataSource] = useState<'live' | 'fallback' | 'manual'>(() =>
+    initialManual ? 'manual' : 'fallback',
+  );
   const dataSourceRef = useRef(dataSource);
   dataSourceRef.current = dataSource;
+  const fetchSeqRef = useRef<number>(0);
   const [todayIso, setTodayIso] = useState<string>(() => getLocalIsoDate());
   const [fetchedAt, setFetchedAt] = useState<string>(() => new Date().toISOString());
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -65,10 +161,10 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
 
   const [customBobLogo, setCustomBobLogo] = useState<string | null>(() =>
-    readLocalStorage(BOB_LOGO_KEY),
+    readStoredLogo(BOB_LOGO_KEY),
   );
   const [customCentrumLogo, setCustomCentrumLogo] = useState<string | null>(() =>
-    readLocalStorage(CENTRUM_LOGO_KEY),
+    readStoredLogo(CENTRUM_LOGO_KEY),
   );
   const [preferSvgLogos, setPreferSvgLogos] = useState<boolean>(
     () => readLocalStorage(PREFER_SVG_KEY) === 'true',
@@ -85,18 +181,64 @@ export default function App() {
     writeLocalStorage(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
   }, [isDark]);
 
-  // Track monitor / window dimensions for 16:9, 9:16, compact, and short screens
+  // Track monitor / window dimensions with rAF coalescing for smooth, low-CPU resizing
   useEffect(() => {
+    let rafId = 0;
     const onResize = () => {
-      setViewport({ width: window.innerWidth, height: window.innerHeight });
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        setViewport((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h },
+        );
+      });
     };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  // Keep reception tablets and kiosk monitors awake while displaying the signage screen
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock) return;
+
+    let activeSentinel: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+
+    const acquire = async () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      try {
+        activeSentinel = await nav.wakeLock!.request('screen');
+      } catch {
+        // Ignore when browser/iframe policy disallows Screen Wake Lock
+      }
+    };
+
+    void acquire();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        void acquire();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
+      void activeSentinel?.release().catch(() => {});
+    };
   }, []);
 
   // Fetch latest courses from live Express /api/courses (Render / AI Studio / custom VITE_API_BASE_URL)
   // or fall back seamlessly to static ./courses.json (GitHub Pages scheduled sync)
   const fetchLiveCourses = useCallback(async (forceRefresh = false) => {
+    const seq = ++fetchSeqRef.current;
     setIsSyncing(true);
     try {
       const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
@@ -110,12 +252,15 @@ export default function App() {
         preferStatic: isGitHubPages && !apiBaseUrl,
       });
 
+      // Drop stale responses or background polls overtaken by a manual operator import
+      if (seq !== fetchSeqRef.current) return;
+      if (!forceRefresh && dataSourceRef.current === 'manual') return;
+
       if (data && data.courses.length > 0) {
         const incoming = data.courses;
-        setCourses((prev) =>
-          JSON.stringify(prev) === JSON.stringify(incoming) ? prev : incoming,
-        );
+        setCourses((prev) => (areCoursesEqual(prev, incoming) ? prev : incoming));
         setDataSource(data.source === 'live' ? 'live' : 'fallback');
+        writeLocalStorage(MANUAL_COURSES_KEY, null);
         setFetchedAt(data.fetchedAt);
         setWarnings(data.warnings);
       } else {
@@ -126,6 +271,7 @@ export default function App() {
         );
       }
     } catch {
+      if (seq !== fetchSeqRef.current) return;
       // Keep current/fallback dataset cleanly without disrupting the TV display
       setWarnings((prev) =>
         prev.length > 0
@@ -133,7 +279,9 @@ export default function App() {
           : ['Viser lagret 2027-oversikt (live-tilkobling utilgjengelig).'],
       );
     } finally {
-      setIsSyncing(false);
+      if (seq === fetchSeqRef.current) {
+        setIsSyncing(false);
+      }
     }
   }, []);
 
@@ -149,7 +297,9 @@ export default function App() {
   // Initial live sync + automatic 5-minute polling + sync on visibility/online restore
   // Respects operator manual imports until they explicitly click "Oppdater nå"
   useEffect(() => {
-    void fetchLiveCourses(false);
+    if (dataSourceRef.current !== 'manual') {
+      void fetchLiveCourses(false);
+    }
 
     const intervalId = window.setInterval(() => {
       if (dataSourceRef.current !== 'manual') {
@@ -186,10 +336,51 @@ export default function App() {
     [courses, todayIso],
   );
 
-  const metrics = useMemo(
-    () => computeResponsiveMetrics(viewport.width, viewport.height),
-    [viewport.width, viewport.height],
+  const effectiveViewport = useMemo(
+    () => getEffectiveViewport(viewport.width, viewport.height, rotation),
+    [viewport.width, viewport.height, rotation],
   );
+
+  const metrics = useMemo(
+    () => computeResponsiveMetrics(effectiveViewport.width, effectiveViewport.height),
+    [effectiveViewport.width, effectiveViewport.height],
+  );
+
+  const handleRotateScreen = useCallback(() => {
+    setRotation((prev) => {
+      const next = getNextRotation(prev);
+      writeLocalStorage(ROTATION_STORAGE_KEY, String(next));
+      return next;
+    });
+  }, []);
+
+  const handleTogglePause = useCallback(() => {
+    setIsPaused((prev) => {
+      const next = !prev;
+      writeLocalStorage(PAUSED_STORAGE_KEY, String(next));
+      return next;
+    });
+  }, []);
+
+  const handleChangeRotationSeconds = useCallback((seconds: number) => {
+    const clamped = clampRotationSeconds(seconds);
+    setRotationSeconds(clamped);
+    writeLocalStorage(INTERVAL_STORAGE_KEY, String(clamped));
+  }, []);
+
+  const handlePrevPage = useCallback(() => {
+    setNavCommand((prev) => ({ delta: -1, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
+  const handleNextPage = useCallback(() => {
+    setNavCommand((prev) => ({ delta: 1, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
+  const handlePageMetaChange = useCallback((current: number, total: number) => {
+    setPageMeta((prev) =>
+      prev.current === current && prev.total === total ? prev : { current, total },
+    );
+  }, []);
 
   const spotlightCourses = useMemo(
     () => selectSpotlightCourses(upcomingCourses, Math.max(3, metrics.spotlightCount)),
@@ -224,6 +415,7 @@ export default function App() {
         }
         setCourses(processed);
         setDataSource('manual');
+        writeLocalStorage(MANUAL_COURSES_KEY, JSON.stringify(processed));
         setFetchedAt(new Date().toISOString());
         setWarnings([]);
         return {
@@ -243,20 +435,26 @@ export default function App() {
   const handleResetFallback = useCallback(() => {
     setCourses(processCourses(FALLBACK_RAW_COURSES));
     setDataSource('fallback');
+    writeLocalStorage(MANUAL_COURSES_KEY, null);
     setFetchedAt(new Date().toISOString());
     setWarnings([]);
   }, []);
 
-  const handleUploadLogo = useCallback((company: Company, dataUrl: string) => {
+  const handleUploadLogo = useCallback((company: Company, dataUrl: string): boolean => {
+    if (!dataUrl.startsWith('data:image/')) {
+      return false;
+    }
+    let persisted = false;
     if (company === 'BOB') {
       setCustomBobLogo(dataUrl);
-      writeLocalStorage(BOB_LOGO_KEY, dataUrl);
+      persisted = writeLocalStorage(BOB_LOGO_KEY, dataUrl);
     } else {
       setCustomCentrumLogo(dataUrl);
-      writeLocalStorage(CENTRUM_LOGO_KEY, dataUrl);
+      persisted = writeLocalStorage(CENTRUM_LOGO_KEY, dataUrl);
     }
     setPreferSvgLogos(false);
     writeLocalStorage(PREFER_SVG_KEY, 'false');
+    return persisted;
   }, []);
 
   const handleResetLogos = useCallback(() => {
@@ -281,105 +479,130 @@ export default function App() {
     [customBobLogo, customCentrumLogo, preferSvgLogos],
   );
 
+  const stageStyle =
+    rotation === 0
+      ? undefined
+      : {
+          width: `${effectiveViewport.width}px`,
+          height: `${effectiveViewport.height}px`,
+          top: '50%',
+          left: '50%',
+          transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+        };
+
   return (
-    <div
-      data-layout-mode={metrics.mode}
-      className="h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#f1f5f9] text-[#0f172a] dark:bg-[#090d16] dark:text-[#f8fafc] transition-colors duration-200"
-    >
-      {/* Top Header */}
-      <HeaderBar
-        isPortrait={metrics.isPortrait}
-        isVeryShort={isVeryShort}
-        customBobLogo={customBobLogo}
-        customCentrumLogo={customCentrumLogo}
-        preferSvgLogos={preferSvgLogos}
-      />
-
-      {/* Portrait sub-header title */}
-      {metrics.isPortrait && !isVeryShort && (
-        <div className="shrink-0 px-[clamp(16px,3.2vw,32px)] pt-[clamp(10px,1.2dvh,18px)] flex items-baseline justify-between gap-3">
-          <h1 className="text-[clamp(1.35rem,3.4vw,2rem)] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
-            Kursoversikt
-          </h1>
-          <span className="text-[clamp(0.75rem,1.5vw,0.92rem)] font-semibold text-slate-500 dark:text-slate-400">
-            BOB og Centrum
-          </span>
-        </div>
-      )}
-
-      {/* Main Two-Panel Digital Signage Workspace */}
-      <main
-        className={`flex-1 min-h-0 flex ${
-          metrics.isPortrait ? 'flex-col' : 'flex-row'
-        } gap-[clamp(14px,1.8vw,26px)] ${
-          isVeryShort
-            ? 'px-[clamp(16px,2vw,28px)] py-2.5'
-            : metrics.isPortrait
-              ? 'px-[clamp(16px,3.2vw,32px)] py-[clamp(12px,1.4dvh,20px)]'
-              : 'px-[clamp(18px,2.2vw,36px)] py-[clamp(14px,1.8dvh,24px)]'
-        }`}
+    <div className="fixed inset-0 overflow-hidden bg-[#f1f5f9] dark:bg-[#090d16]">
+      <div
+        data-testid="app-stage"
+        data-layout-mode={metrics.mode}
+        data-rotation={rotation}
+        style={stageStyle}
+        className={`signage-stage ${
+          rotation === 0 ? 'h-[100dvh] w-screen' : 'fixed'
+        } overflow-hidden flex flex-col bg-[#f1f5f9] text-[#0f172a] dark:bg-[#090d16] dark:text-[#f8fafc] transition-colors duration-200`}
       >
-        {!metrics.hideSpotlight && (
-          <SpotlightPanel
-            courses={spotlightCourses}
-            isPortrait={metrics.isPortrait}
-            spotlightCount={metrics.spotlightCount}
-            logoConfig={logoConfig}
-          />
+        {/* Top Header */}
+        <HeaderBar
+          isPortrait={metrics.isPortrait}
+          isVeryShort={isVeryShort}
+          customBobLogo={customBobLogo}
+          customCentrumLogo={customCentrumLogo}
+          preferSvgLogos={preferSvgLogos}
+        />
+
+        {/* Portrait sub-header title */}
+        {metrics.isPortrait && !isVeryShort && (
+          <div className="shrink-0 px-[clamp(16px,3.2cqw,32px)] pt-[clamp(10px,1.2cqh,18px)] flex items-baseline justify-between gap-3">
+            <h1 className="text-[clamp(1.35rem,3.4cqw,2rem)] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
+              Kursoversikt
+            </h1>
+            <span className="text-[clamp(0.75rem,1.5cqw,0.92rem)] font-semibold text-slate-500 dark:text-slate-400">
+              BOB og Centrum
+            </span>
+          </div>
         )}
 
-        <SchedulePanel
-          courses={upcomingCourses}
-          metrics={metrics}
+        {/* Main Two-Panel Digital Signage Workspace */}
+        <main
+          className={`flex-1 min-h-0 flex ${
+            metrics.isPortrait ? 'flex-col' : 'flex-row'
+          } gap-[clamp(14px,1.8cqw,26px)] ${
+            isVeryShort
+              ? 'px-[clamp(16px,2cqw,28px)] py-2.5'
+              : metrics.isPortrait
+                ? 'px-[clamp(16px,3.2cqw,32px)] py-[clamp(12px,1.4cqh,20px)]'
+                : 'px-[clamp(18px,2.2cqw,36px)] py-[clamp(14px,1.8cqh,24px)]'
+          }`}
+        >
+          {!metrics.hideSpotlight && (
+            <SpotlightPanel
+              courses={spotlightCourses}
+              isPortrait={metrics.isPortrait}
+              spotlightCount={metrics.spotlightCount}
+              logoConfig={logoConfig}
+            />
+          )}
+
+          <SchedulePanel
+            courses={upcomingCourses}
+            metrics={metrics}
+            logoConfig={logoConfig}
+            rotationIntervalMs={rotationSeconds * 1000}
+            isPaused={isPaused}
+            onTogglePause={handleTogglePause}
+            onRotateScreen={handleRotateScreen}
+            navCommand={navCommand}
+            onPageMetaChange={handlePageMetaChange}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            isSettingsOpen={isSettingsOpen}
+            isSyncing={isSyncing}
+          />
+        </main>
+
+        {/* Clear Sign-Up Footer with Scannable QR Codes, Brand Logos, Direct URLs & Phone Numbers */}
+        <EnrollmentFooter
+          isPortrait={metrics.isPortrait}
+          isVeryShort={isVeryShort}
           logoConfig={logoConfig}
-          isDark={isDark}
-          onToggleTheme={() => setIsDark((prev) => !prev)}
-          onOpenSettings={() => setIsSettingsOpen(true)}
-          isSettingsOpen={isSettingsOpen}
-          isSyncing={isSyncing}
         />
-      </main>
 
-      {/* Minimal Footer */}
-      <footer
-        className={`shrink-0 flex items-center justify-center bg-white/80 dark:bg-[#111827]/85 border-t border-slate-200/80 dark:border-slate-800/80 text-center ${
-          isVeryShort ? 'py-1.5 px-4' : 'py-[clamp(8px,1dvh,13px)] px-4'
-        }`}
-      >
-        <p className="text-[clamp(0.78rem,0.98vw,0.96rem)] font-semibold text-slate-600 dark:text-slate-300 tracking-tight">
-          Påmelding:{' '}
-          <span className="font-bold text-slate-900 dark:text-white">
-            bobtrafikkskoletonsberg.no
-          </span>{' '}
-          <span aria-hidden="true" className="mx-1.5 text-slate-400">
-            •
-          </span>{' '}
-          <span className="font-bold text-slate-900 dark:text-white">
-            tut-tut.no
-          </span>
-        </p>
-      </footer>
-
-      {/* Operator Data & Logo Settings Modal */}
-      <DataSettingsModal
-        open={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        source={dataSource}
-        fetchedAt={fetchedAt}
-        courseCount={upcomingCourses.length}
-        bobCount={bobCount}
-        centrumCount={centrumCount}
-        warnings={warnings}
-        isSyncing={isSyncing}
-        onRefreshLive={() => fetchLiveCourses(true)}
-        onImportManual={handleImportManual}
-        onResetFallback={handleResetFallback}
-        preferSvgLogos={preferSvgLogos}
-        onTogglePreferSvg={handleTogglePreferSvg}
-        onUploadLogo={handleUploadLogo}
-        onResetLogos={handleResetLogos}
-        hasCustomLogos={Boolean(customBobLogo || customCentrumLogo)}
-      />
+        {/* Operator Settings Modal (code-split so the public ad screen never loads it until opened) */}
+        {isSettingsOpen && (
+          <Suspense fallback={null}>
+            <DataSettingsModal
+              open={isSettingsOpen}
+              onClose={() => setIsSettingsOpen(false)}
+              source={dataSource}
+              fetchedAt={fetchedAt}
+              courseCount={upcomingCourses.length}
+              bobCount={bobCount}
+              centrumCount={centrumCount}
+              warnings={warnings}
+              isSyncing={isSyncing}
+              onRefreshLive={() => fetchLiveCourses(true)}
+              onImportManual={handleImportManual}
+              onResetFallback={handleResetFallback}
+              preferSvgLogos={preferSvgLogos}
+              onTogglePreferSvg={handleTogglePreferSvg}
+              onUploadLogo={handleUploadLogo}
+              onResetLogos={handleResetLogos}
+              hasCustomLogos={Boolean(customBobLogo || customCentrumLogo)}
+              rotation={rotation}
+              onRotateScreen={handleRotateScreen}
+              isDark={isDark}
+              onToggleTheme={() => setIsDark((prev) => !prev)}
+              isPaused={isPaused}
+              onTogglePause={handleTogglePause}
+              onPrevPage={handlePrevPage}
+              onNextPage={handleNextPage}
+              currentPage={pageMeta.current}
+              totalPages={pageMeta.total}
+              rotationIntervalSeconds={rotationSeconds}
+              onChangeRotationIntervalSeconds={handleChangeRotationSeconds}
+            />
+          </Suspense>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { RefreshCw, RotateCcw, Upload, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
+  Sun,
+  Upload,
+  X,
+} from 'lucide-react';
 import type { Company } from '../types/course.ts';
+import {
+  MAX_ROTATION_SECONDS,
+  MIN_ROTATION_SECONDS,
+  clampRotationSeconds,
+  type ScreenRotation,
+} from '../utils/layoutMath.ts';
+
+const INTERVAL_PRESETS = [5, 10, 15, 20, 30] as const;
 
 interface DataSettingsModalProps {
   open: boolean;
@@ -17,9 +37,21 @@ interface DataSettingsModalProps {
   onResetFallback: () => void;
   preferSvgLogos: boolean;
   onTogglePreferSvg: (prefer: boolean) => void;
-  onUploadLogo: (company: Company, dataUrl: string) => void;
+  onUploadLogo: (company: Company, dataUrl: string) => boolean;
   onResetLogos: () => void;
   hasCustomLogos: boolean;
+  rotation: ScreenRotation;
+  onRotateScreen: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  isPaused: boolean;
+  onTogglePause: () => void;
+  onPrevPage: () => void;
+  onNextPage: () => void;
+  currentPage: number;
+  totalPages: number;
+  rotationIntervalSeconds: number;
+  onChangeRotationIntervalSeconds: (seconds: number) => void;
 }
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -43,11 +75,44 @@ export function DataSettingsModal({
   onUploadLogo,
   onResetLogos,
   hasCustomLogos,
+  rotation,
+  onRotateScreen,
+  isDark,
+  onToggleTheme,
+  isPaused,
+  onTogglePause,
+  onPrevPage,
+  onNextPage,
+  currentPage,
+  totalPages,
+  rotationIntervalSeconds,
+  onChangeRotationIntervalSeconds,
 }: DataSettingsModalProps) {
   const [pasteContent, setPasteContent] = useState('');
-  const [importCompany, setImportCompany] = useState<Company>('BOB');
+  const [intervalDraft, setIntervalDraft] = useState<string>(String(rotationIntervalSeconds));
+  const [importCompany, setImportCompany] = useState<Company>(() => {
+    try {
+      return window.localStorage.getItem('kursoversikt_import_company') === 'Centrum'
+        ? 'Centrum'
+        : 'BOB';
+    } catch {
+      return 'BOB';
+    }
+  });
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setIntervalDraft(String(rotationIntervalSeconds));
+  }, [rotationIntervalSeconds]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('kursoversikt_import_company', importCompany);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [importCompany]);
 
   useEffect(() => {
     if (!open) {
@@ -83,6 +148,9 @@ export function DataSettingsModal({
       const result = onImportManual(text, importCompany);
       setFeedback({ type: result.ok ? 'ok' : 'err', text: result.message });
     };
+    reader.onerror = () => {
+      setFeedback({ type: 'err', text: 'Kunne ikke lese den valgte filen.' });
+    };
     reader.readAsText(file);
   };
 
@@ -113,9 +181,19 @@ export function DataSettingsModal({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        onUploadLogo(company, reader.result);
-        setFeedback({ type: 'ok', text: `Oppdaterte logo for ${company}.` });
+        const persisted = onUploadLogo(company, reader.result);
+        setFeedback(
+          persisted
+            ? { type: 'ok', text: `Oppdaterte logo for ${company}.` }
+            : {
+                type: 'err',
+                text: `Viste ny logo for ${company}, men bildet var for stort til å lagres permanent i nettleseren.`,
+              },
+        );
       }
+    };
+    reader.onerror = () => {
+      setFeedback({ type: 'err', text: 'Kunne ikke lese logofilen.' });
     };
     reader.readAsDataURL(file);
   };
@@ -130,15 +208,15 @@ export function DataSettingsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <div className="w-full max-w-2xl max-h-[90cqh] overflow-y-auto bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h2 id="settings-modal-title" className="text-lg font-extrabold tracking-tight">
-              Kursdata og logoer
+              Skjerminnstillinger
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Automatisk oppdatering hvert 5. minutt fra BOB og Centrum
+              Rotasjon, tema, sidebytte og kursdata lagres automatisk i nettleseren
             </p>
           </div>
           <button
@@ -152,6 +230,167 @@ export function DataSettingsModal({
         </div>
 
         <div className="p-6 flex flex-col gap-6">
+          {/* Screen & Display Controls (hidden from the public ad screen) */}
+          <section className="flex flex-col gap-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Skjerm og visning
+            </h3>
+
+            <div className="grid grid-cols-1 @[640px]:grid-cols-2 gap-3">
+              {/* Incremental 90-degree screen rotation */}
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Skjermrotasjon
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    Nåværende: <strong className="text-slate-800 dark:text-slate-200">{rotation}°</strong>{' '}
+                    ({rotation === 90 || rotation === 270 ? 'stående' : 'liggende'})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onRotateScreen}
+                  data-testid="rotate-screen-btn"
+                  aria-label={`Roter skjerm 90 grader (nå ${rotation}°)`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs hover:border-[#F5B400] hover:bg-amber-50/50 dark:hover:bg-slate-700 transition whitespace-nowrap shadow-xs"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  Roter 90°
+                </button>
+              </div>
+
+              {/* Light / Dark theme toggle */}
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Fargetema
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {isDark ? 'Mørkt tema aktivt' : 'Lyst tema aktivt'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  data-testid="toggle-theme-btn"
+                  aria-label={isDark ? 'Bytt til lyst tema' : 'Bytt til mørkt tema'}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap shadow-xs"
+                >
+                  {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                  {isDark ? 'Lyst tema' : 'Mørkt tema'}
+                </button>
+              </div>
+            </div>
+
+            {/* Slideshow navigation, pause & customizable interval */}
+            <div className="flex flex-col gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Automatisk sidebytte
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    Side {currentPage} av {totalPages} ·{' '}
+                    {isPaused
+                      ? 'Pauset'
+                      : `Bytter hvert ${rotationIntervalSeconds}. sekund`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={onPrevPage}
+                    aria-label="Forrige side"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition shadow-xs"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onTogglePause}
+                    aria-label={isPaused ? 'Start automatisk sidebytte' : 'Pause automatisk sidebytte'}
+                    aria-pressed={isPaused}
+                    data-testid="toggle-pause-btn"
+                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap shadow-xs"
+                  >
+                    {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                    {isPaused ? 'Fortsett' : 'Pause'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onNextPage}
+                    aria-label="Neste side"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition shadow-xs"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2.5 flex-wrap pt-2.5 border-t border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 mr-1">
+                    Intervall:
+                  </span>
+                  {INTERVAL_PRESETS.map((sec) => {
+                    const active = rotationIntervalSeconds === sec;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => onChangeRotationIntervalSeconds(sec)}
+                        aria-pressed={active}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums border transition ${
+                          active
+                            ? 'bg-[#F5B400] text-[#18181B] border-[#F5B400] shadow-xs'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {sec}s
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span>Egendefinert:</span>
+                  <input
+                    type="number"
+                    min={MIN_ROTATION_SECONDS}
+                    max={MAX_ROTATION_SECONDS}
+                    step={1}
+                    aria-label="Egendefinert intervall i sekunder"
+                    data-testid="interval-seconds-input"
+                    value={intervalDraft}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setIntervalDraft(val);
+                      const num = Number.parseInt(val, 10);
+                      if (
+                        Number.isFinite(num) &&
+                        num >= MIN_ROTATION_SECONDS &&
+                        num <= MAX_ROTATION_SECONDS
+                      ) {
+                        onChangeRotationIntervalSeconds(num);
+                      }
+                    }}
+                    onBlur={() => {
+                      const parsed = Number.parseInt(intervalDraft, 10);
+                      const clamped = Number.isFinite(parsed)
+                        ? clampRotationSeconds(parsed)
+                        : rotationIntervalSeconds;
+                      onChangeRotationIntervalSeconds(clamped);
+                      setIntervalDraft(String(clamped));
+                    }}
+                    className="w-16 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-bold tabular-nums text-center focus:outline-2 focus:outline-[#F5B400]"
+                  />
+                  <span className="text-slate-500 dark:text-slate-400">sek</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
           {/* Live sync status */}
           <section className="flex flex-col gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -220,7 +459,7 @@ export function DataSettingsModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 @[640px]:grid-cols-2 gap-3">
               <label className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 border-[#F5B400] bg-white dark:bg-slate-900 cursor-pointer hover:bg-amber-50/40 dark:hover:bg-slate-800/80 transition">
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
                   Last opp bob.png

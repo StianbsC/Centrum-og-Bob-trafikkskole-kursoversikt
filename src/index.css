@@ -24,6 +24,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.signage-stage {
+  container-type: size;
+}
+
 @keyframes pageEnter {
   from {
     opacity: 0;

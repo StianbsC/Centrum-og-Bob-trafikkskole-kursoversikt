@@ -115,3 +115,29 @@ test('returns null cleanly when both API and static snapshot are unavailable', a
   });
   assert.equal(result, null);
 });
+
+test('rejects malformed course arrays from API and falls back cleanly to static snapshot', async () => {
+  const mockFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.includes('/api/courses')) {
+      return jsonResponse({
+        courses: [null, { bad: 1 }, { date: '2027-02-31', title: 'Invalid' }],
+        source: 'live',
+      });
+    }
+    return jsonResponse({
+      courses: [SAMPLE_COURSE],
+      source: 'fallback',
+    });
+  }) as typeof fetch;
+
+  const result = await fetchCoursesWithStaticFallback({
+    baseUrl: '/',
+    fetchImpl: mockFetch,
+  });
+  assert.ok(result);
+  assert.equal(result.transport, 'static');
+  assert.equal(result.courses.length, 1);
+  assert.equal(result.courses[0].title, SAMPLE_COURSE.title);
+});
+

@@ -25,11 +25,15 @@ export function decodeHtmlEntities(input: string): string {
       if (entity in HTML_ENTITIES) return HTML_ENTITIES[entity];
       if (entity.startsWith('&#x') || entity.startsWith('&#X')) {
         const code = Number.parseInt(entity.slice(3, -1), 16);
-        return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+        return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : entity;
       }
       if (entity.startsWith('&#')) {
         const code = Number.parseInt(entity.slice(2, -1), 10);
-        return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+        return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : entity;
       }
       return entity;
     })
@@ -64,18 +68,41 @@ export function sanitizeLocation(raw: string): string {
   return clean;
 }
 
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 2000 ||
+    year > 2100 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return false;
+  }
+  const dt = new Date(year, month - 1, day);
+  return (
+    dt.getFullYear() === year &&
+    dt.getMonth() === month - 1 &&
+    dt.getDate() === day
+  );
+}
+
 /**
  * Parses Norwegian TABSweb date strings like "Tir, 05.01.27" or "05.01.2027"
- * into ISO YYYY-MM-DD format.
+ * into ISO YYYY-MM-DD format, rejecting impossible calendar dates like Feb 31.
  */
 export function parseNorwegianDateToIso(dateRaw: string): string | null {
+  if (typeof dateRaw !== 'string') return null;
   const trimmed = dateRaw.trim();
   const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (isoMatch) {
+    const y = Number.parseInt(isoMatch[1], 10);
     const m = Number.parseInt(isoMatch[2], 10);
     const d = Number.parseInt(isoMatch[3], 10);
-    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
-    return trimmed;
+    return isValidCalendarDate(y, m, d) ? trimmed : null;
   }
 
   const match = trimmed.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
@@ -83,12 +110,13 @@ export function parseNorwegianDateToIso(dateRaw: string): string | null {
 
   const dayNum = Number.parseInt(match[1], 10);
   const monthNum = Number.parseInt(match[2], 10);
-  if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) return null;
+  const yearStr = match[3].length === 2 ? `20${match[3]}` : match[3];
+  const yearNum = Number.parseInt(yearStr, 10);
+  if (!isValidCalendarDate(yearNum, monthNum, dayNum)) return null;
 
   const day = String(dayNum).padStart(2, '0');
   const month = String(monthNum).padStart(2, '0');
-  const year = match[3].length === 2 ? `20${match[3]}` : match[3];
-  return `${year}-${month}-${day}`;
+  return `${yearNum}-${month}-${day}`;
 }
 
 export function normalizeTimeRange(timeRaw: string): string {
@@ -528,3 +556,93 @@ export function parseManualImport(
 
   return parseTabsHtml(trimmed, inferredCompany);
 }
+
+/**
+ * Runtime validator/sanitizer for pre-grouped course arrays coming from
+ * untrusted boundaries (localStorage, /api/courses, or static courses.json).
+ * Drops malformed entries so corrupt data can never crash the UI.
+ */
+export function sanitizeGroupedCourses(input: unknown): GroupedCourse[] {
+  if (!Array.isArray(input)) return [];
+  const valid: GroupedCourse[] = [];
+  const seenIds = new Set<string>();
+
+  for (let i = 0; i < input.length; i++) {
+    const item = input[i];
+    if (typeof item !== 'object' || item === null) continue;
+    const rec = item as Record<string, unknown>;
+
+    const isoDate =
+      typeof rec.date === 'string' ? parseNorwegianDateToIso(rec.date) : null;
+    const title =
+      typeof rec.title === 'string'
+        ? decodeHtmlEntities(rec.title).replace(/\s+/g, ' ').trim()
+        : '';
+    if (!isoDate || !title) continue;
+
+    const company: Company = rec.company === 'Centrum' ? 'Centrum' : 'BOB';
+    const time =
+      typeof rec.time === 'string' ? normalizeTimeRange(rec.time) : '';
+    const location =
+      typeof rec.location === 'string' ? sanitizeLocation(rec.location) : '';
+    const price =
+      typeof rec.price === 'string'
+        ? decodeHtmlEntities(rec.price).replace(/\s+/g, ' ').trim()
+        : '';
+    const classes = Array.isArray(rec.classes)
+      ? sortClasses([
+          ...new Set(
+            rec.classes
+              .filter((c): c is string => typeof c === 'string')
+              .map((c) => c.trim())
+              .filter(Boolean),
+          ),
+        ])
+      : [];
+
+    const slotsRaw =
+      typeof rec.slots === 'string'
+        ? rec.slots
+        : rec.isFull === true
+          ? 'Fullt'
+          : '3+';
+    const slotInfo = formatSlotStatus(slotsRaw);
+
+    const statusTone: StatusTone =
+      rec.statusTone === 'full' || rec.statusTone === 'low' || rec.statusTone === 'open'
+        ? rec.statusTone
+        : slotInfo.statusTone;
+    const isFull = typeof rec.isFull === 'boolean' ? rec.isFull : slotInfo.isFull;
+    const statusLabel =
+      typeof rec.statusLabel === 'string' && rec.statusLabel.trim()
+        ? rec.statusLabel.trim()
+        : slotInfo.statusLabel;
+
+    let id =
+      typeof rec.id === 'string' && rec.id.trim()
+        ? rec.id.trim()
+        : `${company}|${isoDate}|${time.toLowerCase()}|${title.toLowerCase()}|${location.toLowerCase()}`;
+    if (seenIds.has(id)) {
+      id = `${id}#${i}`;
+    }
+    seenIds.add(id);
+
+    valid.push({
+      id,
+      company,
+      date: isoDate,
+      time,
+      title,
+      location,
+      price,
+      classes,
+      slots: slotInfo.slots,
+      statusLabel,
+      statusTone,
+      isFull,
+    });
+  }
+
+  return valid;
+}
+

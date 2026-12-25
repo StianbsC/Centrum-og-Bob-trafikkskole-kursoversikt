@@ -18,9 +18,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <link rel="preload" as="image" href="./assets/bob-logo.webp" type="image/webp" />
+    <link rel="preload" as="image" href="./assets/centrum-logo.webp" type="image/webp" />
+    <script>
+      try {
+        if (localStorage.getItem('kursoversikt_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body class="bg-[#f1f5f9] text-[#0f172a] dark:bg-[#090d16] dark:text-[#f8fafc] antialiased selection:bg-[#F5B400]/30">
     <div id="root"></div>

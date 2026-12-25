@@ -1,5 +1,50 @@
 import type { GroupedCourse, ResponsiveMetrics } from '../types/course.ts';
 
+export type ScreenRotation = 0 | 90 | 180 | 270;
+
+export function getNextRotation(current: ScreenRotation): ScreenRotation {
+  return (((current + 90) % 360) as ScreenRotation);
+}
+
+export function parseStoredRotation(raw: string | null): ScreenRotation {
+  if (raw === '90') return 90;
+  if (raw === '180') return 180;
+  if (raw === '270') return 270;
+  return 0;
+}
+
+export function getEffectiveViewport(
+  viewportWidth: number,
+  viewportHeight: number,
+  rotation: ScreenRotation,
+): { width: number; height: number } {
+  if (rotation === 90 || rotation === 270) {
+    return { width: viewportHeight, height: viewportWidth };
+  }
+  return { width: viewportWidth, height: viewportHeight };
+}
+
+export const DEFAULT_ROTATION_SECONDS = 10;
+export const MIN_ROTATION_SECONDS = 3;
+export const MAX_ROTATION_SECONDS = 120;
+
+export function clampRotationSeconds(seconds: number): number {
+  if (!Number.isFinite(seconds)) {
+    return DEFAULT_ROTATION_SECONDS;
+  }
+  return Math.min(
+    MAX_ROTATION_SECONDS,
+    Math.max(MIN_ROTATION_SECONDS, Math.round(seconds)),
+  );
+}
+
+export function parseStoredRotationSeconds(raw: string | null): number {
+  if (!raw) return DEFAULT_ROTATION_SECONDS;
+  const parsed = Number.parseFloat(raw);
+  if (!Number.isFinite(parsed)) return DEFAULT_ROTATION_SECONDS;
+  return clampRotationSeconds(parsed);
+}
+
 /**
  * Determines layout mode, spotlight visibility/count, card format,
  * and comfortable row height for any monitor aspect ratio (16:9, 9:16, ultra-wide, short).
@@ -14,7 +59,13 @@ export function computeResponsiveMetrics(
   if (isPortrait) {
     const spotlightCount = viewportWidth <= 820 ? 2 : 3;
     const targetRowHeight =
-      viewportWidth >= 980 ? 75 : viewportWidth >= 640 ? 68 : 67;
+      viewportWidth >= 980
+        ? 75
+        : viewportWidth >= 820
+          ? 71
+          : viewportWidth >= 640
+            ? 68
+            : 67;
     const rowGap = viewportWidth >= 980 ? 9 : viewportWidth >= 640 ? 8 : 7;
 
     return {
@@ -129,12 +180,13 @@ export function estimateRowHeight(
   const totalMetaPx = inlineLogoPx + classPillPx + locPx + 14;
   const metaLines = Math.max(1, Math.ceil(totalMetaPx / Math.max(100, centerWidth)));
 
-  const lineH = effectiveWidth >= 960 ? 25 : effectiveWidth >= 640 ? 21 : 20;
-  const metaLineH = 20;
+  const lineH = effectiveWidth >= 960 ? 25 : effectiveWidth >= 640 ? 21 : 22;
+  const metaLineH = hasDedicatedLogoCol ? 20 : 25;
+  const inlineLogoExtra = hasDedicatedLogoCol ? 0 : 12;
   const extraTitleHeight = Math.max(0, titleLines - 1) * lineH;
   const extraMetaHeight = Math.max(0, metaLines - 1) * metaLineH;
 
-  return metrics.targetRowHeight + extraTitleHeight + extraMetaHeight;
+  return metrics.targetRowHeight + inlineLogoExtra + extraTitleHeight + extraMetaHeight;
 }
 
 /**

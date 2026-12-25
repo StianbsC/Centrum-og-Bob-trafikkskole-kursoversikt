@@ -1,26 +1,39 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Moon,
-  Pause,
-  Play,
-  SlidersHorizontal,
-  Sun,
-} from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import type { GroupedCourse, ResponsiveMetrics } from '../types/course.ts';
 import { buildSequentialPages } from '../utils/layoutMath.ts';
 import type { LogoConfig } from './BrandLogos.tsx';
 import { ScheduleRowCard } from './ScheduleRowCard.tsx';
 
-const ROTATION_INTERVAL_MS = 10_000;
+const PAGE_STORAGE_KEY = 'kursoversikt_page_index';
+
+function readStoredPage(key: string): number {
+  try {
+    const parsed = Number.parseInt(window.localStorage.getItem(key) ?? '', 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveStorage(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore privacy mode / quota errors
+  }
+}
 
 interface SchedulePanelProps {
   courses: GroupedCourse[];
   metrics: ResponsiveMetrics;
   logoConfig: LogoConfig;
-  isDark: boolean;
-  onToggleTheme: () => void;
+  rotationIntervalMs: number;
+  isPaused: boolean;
+  onTogglePause: () => void;
+  onRotateScreen: () => void;
+  navCommand: { delta: number; seq: number } | null;
+  onPageMetaChange: (currentPage: number, totalPages: number) => void;
   onOpenSettings: () => void;
   isSettingsOpen: boolean;
   isSyncing: boolean;
@@ -30,22 +43,31 @@ export function SchedulePanel({
   courses,
   metrics,
   logoConfig,
-  isDark,
-  onToggleTheme,
+  rotationIntervalMs,
+  isPaused,
+  onTogglePause,
+  onRotateScreen,
+  navCommand,
+  onPageMetaChange,
   onOpenSettings,
   isSettingsOpen,
   isSyncing,
 }: SchedulePanelProps) {
   const listContainerRef = useRef<HTMLDivElement | null>(null);
-  const remainingMsRef = useRef<number>(ROTATION_INTERVAL_MS);
+  const remainingMsRef = useRef<number>(rotationIntervalMs);
+  const intervalMsRef = useRef<number>(rotationIntervalMs);
+  intervalMsRef.current = rotationIntervalMs;
 
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
     width: 900,
     height: 520,
   });
-  const [pageIndex, setPageIndex] = useState<number>(0);
+  const [pageIndex, setPageIndex] = useState<number>(() => readStoredPage(PAGE_STORAGE_KEY));
   const [cycleKey, setCycleKey] = useState<number>(0);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
+
+  useEffect(() => {
+    saveStorage(PAGE_STORAGE_KEY, String(pageIndex));
+  }, [pageIndex]);
 
   // Measure the actual available pixel dimensions of the schedule container via ResizeObserver
   useLayoutEffect(() => {
@@ -99,16 +121,24 @@ export function SchedulePanel({
   const totalPagesRef = useRef(totalPages);
   totalPagesRef.current = totalPages;
 
-  const stepPage = (delta: number) => {
-    const total = totalPagesRef.current;
-    remainingMsRef.current = ROTATION_INTERVAL_MS;
-    setPageIndex((prev) => (prev + delta + total) % total);
-    setCycleKey((k) => k + 1);
-  };
+  useEffect(() => {
+    onPageMetaChange(safePageIndex + 1, totalPages);
+  }, [safePageIndex, totalPages, onPageMetaChange]);
 
-  const handleNext = () => stepPage(1);
-  const handlePrev = () => stepPage(-1);
-  const togglePause = () => setIsPaused((prev) => !prev);
+  // Reset countdown and progress bar cleanly whenever operator changes the interval
+  useEffect(() => {
+    remainingMsRef.current = rotationIntervalMs;
+    setCycleKey((k) => k + 1);
+  }, [rotationIntervalMs]);
+
+  // Respond to prev/next navigation triggered from inside the settings modal
+  useEffect(() => {
+    if (!navCommand) return;
+    const total = totalPagesRef.current;
+    remainingMsRef.current = intervalMsRef.current;
+    setPageIndex((prev) => (prev + navCommand.delta + total) % total);
+    setCycleKey((k) => k + 1);
+  }, [navCommand]);
 
   // Keyboard shortcuts for TV remotes / reception keyboards
   useEffect(() => {
@@ -120,25 +150,28 @@ export function SchedulePanel({
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         const total = totalPagesRef.current;
-        remainingMsRef.current = ROTATION_INTERVAL_MS;
+        remainingMsRef.current = intervalMsRef.current;
         setPageIndex((prev) => (prev + 1) % total);
         setCycleKey((k) => k + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         const total = totalPagesRef.current;
-        remainingMsRef.current = ROTATION_INTERVAL_MS;
+        remainingMsRef.current = intervalMsRef.current;
         setPageIndex((prev) => (prev - 1 + total) % total);
         setCycleKey((k) => k + 1);
       } else if (e.key === ' ') {
         e.preventDefault();
-        setIsPaused((prev) => !prev);
+        onTogglePause();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        onRotateScreen();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSettingsOpen]);
+  }, [isSettingsOpen, onRotateScreen, onTogglePause]);
 
-  // Clockwork-regular 10-second auto-rotation timer with accurate pause/resume
+  // Clockwork-regular customizable auto-rotation timer with accurate pause/resume
   const shouldAutoRotate = !isPaused && !isSettingsOpen && totalPages > 1;
 
   useEffect(() => {
@@ -148,11 +181,11 @@ export function SchedulePanel({
 
     let fired = false;
     const startedAt = Date.now();
-    const delay = Math.min(ROTATION_INTERVAL_MS, Math.max(100, remainingMsRef.current));
+    const delay = Math.min(rotationIntervalMs, Math.max(100, remainingMsRef.current));
 
     const id = window.setTimeout(() => {
       fired = true;
-      remainingMsRef.current = ROTATION_INTERVAL_MS;
+      remainingMsRef.current = intervalMsRef.current;
       const total = totalPagesRef.current;
       setPageIndex((prev) => (prev + 1) % total);
       setCycleKey((k) => k + 1);
@@ -166,78 +199,61 @@ export function SchedulePanel({
         remainingMsRef.current = Math.max(100, delay - elapsed);
       }
     };
-  }, [shouldAutoRotate, cycleKey]);
+  }, [shouldAutoRotate, cycleKey, rotationIntervalMs]);
 
   return (
     <section
       aria-label="Kommende datoer"
       data-testid="schedule-panel"
-      className="flex-1 min-w-0 min-h-0 flex flex-col gap-[clamp(8px,1.1dvh,14px)]"
+      className="flex-1 min-w-0 min-h-0 flex flex-col gap-[clamp(8px,1.1cqh,14px)]"
     >
       {/* Panel header & subtle controls */}
       <div className="shrink-0 flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2 sm:gap-3 min-w-0 flex-wrap">
-          <h2 className="text-[clamp(0.96rem,1.4vw,1.38rem)] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
+        <div className="flex items-center gap-2.5 @[640px]:gap-3.5 min-w-0 flex-wrap">
+          <h2 className="text-[clamp(0.96rem,1.4cqw,1.38rem)] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
             Kommende datoer
           </h2>
           <span
             data-testid="page-indicator"
-            className="text-[clamp(0.72rem,0.95vw,0.92rem)] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap"
+            className="text-[clamp(0.72rem,0.95cqw,0.92rem)] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap"
           >
             Side {safePageIndex + 1} av {totalPages}
           </span>
+          {totalPages > 1 && totalPages <= 12 && (
+            <div
+              className="hidden @[640px]:flex items-center gap-1.5"
+              aria-hidden="true"
+            >
+              {Array.from({ length: totalPages }, (_, idx) => {
+                const active = idx === safePageIndex;
+                return (
+                  <span
+                    key={idx}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      active
+                        ? 'w-5 bg-[#F5B400]'
+                        : 'w-1.5 bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Subtle playback, theme, and data/logo controls */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div className="flex items-center bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl p-0.5 sm:p-1 shadow-xs">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Forrige side"
-              className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#F5B400]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={togglePause}
-              aria-label={isPaused ? 'Start automatisk sidebytte' : 'Pause automatisk sidebytte'}
-              aria-pressed={isPaused}
-              className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#F5B400]"
-            >
-              {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Neste side"
-              className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#F5B400]"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={isDark ? 'Bytt til lyst tema' : 'Bytt til mørkt tema'}
-            className="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-[#F5B400]"
-          >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Oppdater data og logoer"
-            className="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-[#F5B400]"
-          >
-            <SlidersHorizontal
-              className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`}
-            />
-          </button>
-        </div>
+        {/* Single discreet settings trigger for reception staff — keeps the ad screen clutter-free */}
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          data-testid="open-settings-btn"
+          aria-label="Skjerminnstillinger"
+          title="Skjerminnstillinger"
+          className="shrink-0 flex items-center justify-center w-8 h-8 @[640px]:w-9 @[640px]:h-9 rounded-xl bg-white/70 dark:bg-[#111827]/70 border border-slate-200/70 dark:border-slate-800/70 text-slate-500 dark:text-slate-400 opacity-45 hover:opacity-100 hover:bg-white dark:hover:bg-[#111827] hover:text-slate-900 dark:hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#F5B400] transition"
+        >
+          <SlidersHorizontal
+            className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`}
+          />
+        </button>
       </div>
 
       {/* Measured dynamic schedule list container — ZERO vertical overflow clipping */}
@@ -281,17 +297,19 @@ export function SchedulePanel({
         )}
       </div>
 
-      {/* Smooth 10-second bottom progress bar (gradient from #F5B400 to #D91A21) */}
+      {/* Smooth bottom progress bar synchronized to the configured rotation interval */}
       <div
         className="shrink-0 h-1.5 w-full rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden"
         aria-hidden="true"
       >
         <div
-          key={`progress-${cycleKey}`}
+          key={`progress-${cycleKey}-${rotationIntervalMs}`}
+          data-testid="rotation-progress-bar"
           className={`h-full w-full origin-left rounded-full bg-gradient-to-r from-[#F5B400] to-[#D91A21] will-change-transform ${
             totalPages > 1 ? 'animate-progress-fill' : ''
           }`}
           style={{
+            animationDuration: `${rotationIntervalMs}ms`,
             animationPlayState: shouldAutoRotate ? 'running' : 'paused',
           }}
         />

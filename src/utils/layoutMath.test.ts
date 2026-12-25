@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildSequentialPages,
+  clampRotationSeconds,
   computePageSize,
   computeResponsiveMetrics,
+  getEffectiveViewport,
+  getNextRotation,
   getPageSlice,
   getTotalPages,
+  parseStoredRotation,
+  parseStoredRotationSeconds,
 } from './layoutMath.ts';
 import type { GroupedCourse } from '../types/course.ts';
 
@@ -93,4 +98,42 @@ test('pagination helpers wrap and slice cleanly', () => {
   assert.deepEqual(getPageSlice(items, 2, 3), [7]);
   assert.deepEqual(getPageSlice(items, 3, 3), [1, 2, 3]);
   assert.deepEqual(getPageSlice(items, -1, 3), [7]);
+});
+
+test('screen rotation increments cleanly by 90 degrees and swaps viewport dimensions on quarter turns', () => {
+  assert.equal(getNextRotation(0), 90);
+  assert.equal(getNextRotation(90), 180);
+  assert.equal(getNextRotation(180), 270);
+  assert.equal(getNextRotation(270), 0);
+
+  assert.equal(parseStoredRotation(null), 0);
+  assert.equal(parseStoredRotation('90'), 90);
+  assert.equal(parseStoredRotation('180'), 180);
+  assert.equal(parseStoredRotation('270'), 270);
+  assert.equal(parseStoredRotation('45'), 0);
+
+  assert.deepEqual(getEffectiveViewport(1920, 1080, 0), { width: 1920, height: 1080 });
+  assert.deepEqual(getEffectiveViewport(1920, 1080, 90), { width: 1080, height: 1920 });
+  assert.deepEqual(getEffectiveViewport(1920, 1080, 180), { width: 1920, height: 1080 });
+  assert.deepEqual(getEffectiveViewport(1920, 1080, 270), { width: 1080, height: 1920 });
+
+  // Verify 16:9 TV rotated 90 degrees switches seamlessly to full portrait layout
+  const rotatedViewport = getEffectiveViewport(1920, 1080, 90);
+  const rotatedMetrics = computeResponsiveMetrics(rotatedViewport.width, rotatedViewport.height);
+  assert.equal(rotatedMetrics.mode, 'portrait');
+  assert.equal(rotatedMetrics.spotlightCount, 3);
+});
+
+test('rotation interval clamps safely within 3-120 seconds and parses stored values', () => {
+  assert.equal(clampRotationSeconds(15), 15);
+  assert.equal(clampRotationSeconds(1), 3);
+  assert.equal(clampRotationSeconds(500), 120);
+  assert.equal(clampRotationSeconds(Number.NaN), 10);
+
+  assert.equal(parseStoredRotationSeconds(null), 10);
+  assert.equal(parseStoredRotationSeconds(''), 10);
+  assert.equal(parseStoredRotationSeconds('abc'), 10);
+  assert.equal(parseStoredRotationSeconds('25'), 25);
+  assert.equal(parseStoredRotationSeconds('2'), 3);
+  assert.equal(parseStoredRotationSeconds('200'), 120);
 });
