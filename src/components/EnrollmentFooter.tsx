@@ -173,7 +173,7 @@ export const EnrollmentFooter = memo(function EnrollmentFooter({
                 : 'text-[clamp(0.7rem,0.85cqw,0.88rem)]'
             }`}
           >
-            Skann QR, gå til nett eller ring
+            Skann QR, besøk nettsiden eller ring
           </span>
         </div>
 
