@@ -45,7 +45,7 @@ export const ScheduleRowCard = memo(function ScheduleRowCard({
       <article
         data-testid="schedule-row"
         data-full={course.isFull ? 'true' : 'false'}
-        className={`flex items-stretch rounded-xl border shadow-xs overflow-hidden ${cardSurface}`}
+        className={`flex items-stretch rounded-xl border shadow-xs overflow-hidden [contain:layout_style] ${cardSurface}`}
       >
         {/* Col 1: 8px company color stripe */}
         <div className={`w-2 shrink-0 ${stripeColor}`} aria-hidden="true" />
@@ -120,7 +120,7 @@ export const ScheduleRowCard = memo(function ScheduleRowCard({
     <article
       data-testid="schedule-row"
       data-full={course.isFull ? 'true' : 'false'}
-      className={`grid grid-cols-[8px_minmax(142px,11cqw)_auto_minmax(0,1fr)_auto_minmax(96px,7cqw)_minmax(116px,8.5cqw)] items-stretch rounded-xl border shadow-xs overflow-hidden ${cardSurface}`}
+      className={`grid grid-cols-[8px_minmax(142px,11cqw)_auto_minmax(0,1fr)_auto_minmax(96px,7cqw)_minmax(116px,8.5cqw)] items-stretch rounded-xl border shadow-xs overflow-hidden [contain:layout_style] ${cardSurface}`}
     >
       {/* Col 1: 8px company color stripe */}
       <div className={stripeColor} aria-hidden="true" />

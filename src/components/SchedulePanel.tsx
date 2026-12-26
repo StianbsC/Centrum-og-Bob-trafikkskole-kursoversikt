@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import type { GroupedCourse, ResponsiveMetrics } from '../types/course.ts';
 import { buildSequentialPages } from '../utils/layoutMath.ts';
 import type { LogoConfig } from './BrandLogos.tsx';
+import { DrivingCarProgressBar } from './DrivingCarProgressBar.tsx';
 import { ScheduleRowCard } from './ScheduleRowCard.tsx';
 
 const PAGE_STORAGE_KEY = 'kursoversikt_page_index';
@@ -54,6 +55,9 @@ export function SchedulePanel({
   isSyncing,
 }: SchedulePanelProps) {
   const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const rowsWrapperRef = useRef<HTMLDivElement | null>(null);
+  const calibratedWideSigRef = useRef<string>('');
+  const prevPageIndexRef = useRef<number | null>(null);
   const remainingMsRef = useRef<number>(rotationIntervalMs);
   const intervalMsRef = useRef<number>(rotationIntervalMs);
   intervalMsRef.current = rotationIntervalMs;
@@ -65,8 +69,12 @@ export function SchedulePanel({
   const [pageIndex, setPageIndex] = useState<number>(() => readStoredPage(PAGE_STORAGE_KEY));
   const [cycleKey, setCycleKey] = useState<number>(0);
 
+  // Defer localStorage write until after the 220ms page transition completes so slow eMMC/SD storage never stalls a frame
   useEffect(() => {
-    saveStorage(PAGE_STORAGE_KEY, String(pageIndex));
+    const id = window.setTimeout(() => {
+      saveStorage(PAGE_STORAGE_KEY, String(pageIndex));
+    }, 450);
+    return () => window.clearTimeout(id);
   }, [pageIndex]);
 
   // Measure the actual available pixel dimensions of the schedule container via ResizeObserver
@@ -138,11 +146,21 @@ export function SchedulePanel({
   const safePageIndex = ((pageIndex % totalPages) + totalPages) % totalPages;
   const visibleRows = pages[safePageIndex] ?? [];
 
-  // Synchronous pre-paint DOM guard: if OS fonts, browser zoom, or wrapping ever make
-  // the last row extend past the container bottom, calibrate and reflow before paint.
+  // Synchronous pre-paint DOM guard: measures row height once per layout signature and
+  // avoids expensive per-row reflow queries on subsequent page flips when content already fits.
   useLayoutEffect(() => {
     const el = listContainerRef.current;
     if (!el || visibleRows.length <= 1) return;
+
+    const alreadyCalibratedWide =
+      !metrics.useCompactRowCard && calibratedWideSigRef.current === layoutSig;
+
+    // Fast path: single integer scrollHeight check skips all getBoundingClientRect calls
+    // on normal page transitions when everything fits cleanly.
+    const fastOverflow = el.scrollHeight - el.clientHeight;
+    if (alreadyCalibratedWide && fastOverflow <= 1) {
+      return;
+    }
 
     const listRect = el.getBoundingClientRect();
     if (listRect.height <= 0) return;
@@ -151,7 +169,7 @@ export function SchedulePanel({
     if (rowEls.length <= 1) return;
 
     let nextWideRowH = activeMeasuredWideRowH;
-    if (!metrics.useCompactRowCard) {
+    if (!metrics.useCompactRowCard && !alreadyCalibratedWide) {
       let maxActualH = 0;
       rowEls.forEach((row) => {
         const h = row.getBoundingClientRect().height;
@@ -160,6 +178,8 @@ export function SchedulePanel({
       const ceiled = Math.ceil(maxActualH);
       if (ceiled > effectiveMetrics.targetRowHeight) {
         nextWideRowH = ceiled;
+      } else {
+        calibratedWideSigRef.current = layoutSig;
       }
     }
 
@@ -173,10 +193,7 @@ export function SchedulePanel({
     }
 
     const lastRect = rowEls[rowEls.length - 1].getBoundingClientRect();
-    const overflowPx = Math.max(
-      lastRect.bottom - listRect.bottom,
-      el.scrollHeight - el.clientHeight,
-    );
+    const overflowPx = Math.max(lastRect.bottom - listRect.bottom, fastOverflow);
 
     if (overflowPx > 0.5 && activeSlackPx < containerSize.height * 0.5) {
       const bump = Math.ceil(overflowPx) + 2;
@@ -195,6 +212,29 @@ export function SchedulePanel({
     containerSize.height,
     visibleRows,
   ]);
+
+  // Lightweight GPU-only fade transition without remounting row DOM nodes or logos
+  useEffect(() => {
+    const prev = prevPageIndexRef.current;
+    prevPageIndexRef.current = safePageIndex;
+    if (prev === null || prev === safePageIndex) return;
+
+    const wrapper = rowsWrapperRef.current;
+    if (!wrapper || typeof wrapper.animate !== 'function') return;
+
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const anim = wrapper.animate(
+      [{ opacity: 0.35 }, { opacity: 1 }],
+      {
+        duration: 180,
+        easing: 'ease-out',
+      },
+    );
+    return () => anim.cancel();
+  }, [safePageIndex]);
 
   const totalPagesRef = useRef(totalPages);
   totalPagesRef.current = totalPages;
@@ -307,7 +347,7 @@ export function SchedulePanel({
                 return (
                   <span
                     key={idx}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                    className={`h-1.5 rounded-full transition-colors duration-200 ${
                       active
                         ? 'w-5 bg-[#F5B400]'
                         : 'w-1.5 bg-slate-300 dark:bg-slate-700'
@@ -334,12 +374,12 @@ export function SchedulePanel({
         </button>
       </div>
 
-      {/* Measured dynamic schedule list container — ZERO vertical overflow clipping */}
+      {/* Measured dynamic schedule list container — isolated paint/layout containment for low-power displays */}
       <div
         ref={listContainerRef}
         data-testid="schedule-list-container"
         data-page-size={visibleRows.length}
-        className="flex-1 min-h-0 overflow-hidden flex flex-col"
+        className="flex-1 min-h-0 overflow-hidden flex flex-col [contain:layout_style_paint]"
       >
         {visibleRows.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-8 text-center">
@@ -359,13 +399,13 @@ export function SchedulePanel({
           </div>
         ) : (
           <div
-            key={`page-${safePageIndex}-${cycleKey}`}
-            className="flex flex-col animate-page-enter"
+            ref={rowsWrapperRef}
+            className="flex flex-col will-change-[opacity]"
             style={{ gap: `${metrics.rowGap}px` }}
           >
-            {visibleRows.map((course) => (
+            {visibleRows.map((course, idx) => (
               <ScheduleRowCard
-                key={course.id}
+                key={idx}
                 course={course}
                 compactCard={metrics.useCompactRowCard}
                 logoConfig={logoConfig}
@@ -375,23 +415,13 @@ export function SchedulePanel({
         )}
       </div>
 
-      {/* Smooth bottom progress bar synchronized to the configured rotation interval */}
-      <div
-        className="shrink-0 h-1.5 w-full rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden"
-        aria-hidden="true"
-      >
-        <div
-          key={`progress-${cycleKey}-${rotationIntervalMs}`}
-          data-testid="rotation-progress-bar"
-          className={`h-full w-full origin-left rounded-full bg-gradient-to-r from-[#F5B400] to-[#D91A21] will-change-transform ${
-            totalPages > 1 ? 'animate-progress-fill' : ''
-          }`}
-          style={{
-            animationDuration: `${rotationIntervalMs}ms`,
-            animationPlayState: shouldAutoRotate ? 'running' : 'paused',
-          }}
-        />
-      </div>
+      {/* Animated driving-school car progress bar synchronized to the rotation interval */}
+      <DrivingCarProgressBar
+        cycleKey={cycleKey}
+        rotationIntervalMs={rotationIntervalMs}
+        shouldAutoRotate={shouldAutoRotate}
+        hasMultiplePages={totalPages > 1}
+      />
     </section>
   );
 }

@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   decodeHtmlEntities,
+  filterHeavyVehicleCourses,
   formatCourseDateParts,
   formatSlotStatus,
+  isCourseUpcomingNow,
   parseManualImport,
   parseNorwegianDateToIso,
   parseTabsHtml,
@@ -293,5 +295,103 @@ test('sanitizeGroupedCourses drops null/corrupt entries and normalizes partial r
   assert.equal(sanitized[0].statusTone, 'low');
   assert.equal(sanitized[0].isFull, false);
 });
+
+test('filterHeavyVehicleCourses hides C1/C/D1/D/EYDG/EYDP/YDG/YDP courses and strips D1E from mixed trailer courses', () => {
+  const sample = processCourses(
+    [
+      {
+        company: 'BOB',
+        date: '2027-01-05',
+        time: '13:30 - 15:45',
+        title: 'Grunnkurs tyngre kjøretøy',
+        location: 'Stokke',
+        price: '1 900 kr',
+        slots: '3+',
+        classes: ['C1', 'C', 'D1', 'D'],
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-06',
+        time: '14:15 - 16:15',
+        title: 'Lastsikringskurs',
+        location: 'Stokke',
+        price: '1 500 kr',
+        slots: '3+',
+        classes: ['B96', 'BE', 'D1E'],
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-18',
+        time: '08:00 - 16:00',
+        title: 'Modul 1-5 YSK Godstransport',
+        location: 'Stokke',
+        price: '39 500 kr',
+        slots: '3',
+        classes: ['YDG'],
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-18',
+        time: '08:00 - 16:00',
+        title: 'Modul 1-5 YSK Persontransport',
+        location: 'Stokke',
+        price: '39 500 kr',
+        slots: '2',
+        classes: ['YDP'],
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-25',
+        time: '08:00 - 16:00',
+        title: 'Full etterutdanning godstransport',
+        location: 'Stokke',
+        price: '10 000 kr',
+        slots: '1',
+        classes: ['EYDG'],
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-25',
+        time: '08:00 - 16:00',
+        title: 'Full Etterutdanning Persontransport',
+        location: 'Stokke',
+        price: '10 500 kr',
+        slots: 'Fullt',
+        classes: ['EYDP'],
+      },
+      {
+        company: 'Centrum',
+        date: '2027-01-12',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        classes: ['TG'],
+      },
+    ],
+    '2026-12-26',
+  );
+
+  const filtered = filterHeavyVehicleCourses(sample, false);
+  assert.equal(filtered.length, 2);
+  assert.equal(filtered[0].title, 'Lastsikringskurs');
+  assert.deepEqual(filtered[0].classes, ['B96', 'BE']);
+  assert.equal(filtered[1].title, 'Trafikalt grunnkurs');
+  assert.deepEqual(filtered[1].classes, ['TG']);
+
+  // Opt-in override restores all courses
+  assert.equal(filterHeavyVehicleCourses(sample, true).length, sample.length);
+});
+
+test('isCourseUpcomingNow excludes past dates and today courses whose time has passed', () => {
+  const now = new Date(2027, 0, 10, 15, 0, 0); // 2027-01-10 15:00 local
+  assert.equal(isCourseUpcomingNow({ date: '2027-01-09', time: '18:00 – 20:00' }, now), false);
+  assert.equal(isCourseUpcomingNow({ date: '2027-01-10', time: '09:00 – 14:30' }, now), false);
+  assert.equal(isCourseUpcomingNow({ date: '2027-01-10', time: '14:00 – 16:30' }, now), true);
+  assert.equal(isCourseUpcomingNow({ date: '2027-01-10', time: '18:00 – 20:00' }, now), true);
+  assert.equal(isCourseUpcomingNow({ date: '2027-01-11', time: '08:00 – 10:00' }, now), true);
+});
+
 
 

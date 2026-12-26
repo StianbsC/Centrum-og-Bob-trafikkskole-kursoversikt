@@ -52,6 +52,8 @@ interface DataSettingsModalProps {
   totalPages: number;
   rotationIntervalSeconds: number;
   onChangeRotationIntervalSeconds: (seconds: number) => void;
+  hideFullCourses: boolean;
+  onToggleHideFullCourses: () => void;
 }
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -87,6 +89,8 @@ export function DataSettingsModal({
   totalPages,
   rotationIntervalSeconds,
   onChangeRotationIntervalSeconds,
+  hideFullCourses,
+  onToggleHideFullCourses,
 }: DataSettingsModalProps) {
   const [pasteContent, setPasteContent] = useState('');
   const [intervalDraft, setIntervalDraft] = useState<string>(String(rotationIntervalSeconds));
@@ -388,6 +392,33 @@ export function DataSettingsModal({
                   <span className="text-slate-500 dark:text-slate-400">sek</span>
                 </label>
               </div>
+            </div>
+
+            {/* Toggle to hide sold-out ("Fullt") courses */}
+            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+              <div>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  Skjul fulle kurs
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {hideFullCourses
+                    ? 'Viser kun kurs med ledige plasser'
+                    : 'Viser også kurs merket «Fullt»'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleHideFullCourses}
+                data-testid="toggle-hide-full-btn"
+                aria-pressed={hideFullCourses}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs transition whitespace-nowrap shadow-xs ${
+                  hideFullCourses
+                    ? 'bg-[#F5B400] text-[#18181B] border-[#F5B400]'
+                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700'
+                }`}
+              >
+                {hideFullCourses ? 'Skjuler fulle' : 'Viser alle'}
+              </button>
             </div>
           </section>
 

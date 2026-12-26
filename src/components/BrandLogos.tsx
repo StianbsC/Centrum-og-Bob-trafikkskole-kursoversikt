@@ -220,7 +220,6 @@ export const MiniLogoBadge = memo(function MiniLogoBadge({
         <img
           src={activeSrc}
           alt={company}
-          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailedSrc(activeSrc)}
           className="h-[88%] w-auto max-w-[94%] object-contain object-center block"

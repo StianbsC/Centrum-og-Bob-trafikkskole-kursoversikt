@@ -2,7 +2,8 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { Company, GroupedCourse } from './types/course.ts';
 import { FALLBACK_RAW_COURSES } from './data/fallbackCourses.ts';
 import {
-  getLocalIsoDate,
+  filterHeavyVehicleCourses,
+  isCourseUpcomingNow,
   parseManualImport,
   processCourses,
   sanitizeGroupedCourses,
@@ -37,6 +38,7 @@ const BOB_LOGO_KEY = 'kursoversikt_logo_bob';
 const CENTRUM_LOGO_KEY = 'kursoversikt_logo_centrum';
 const PREFER_SVG_KEY = 'kursoversikt_prefer_svg';
 const MANUAL_COURSES_KEY = 'kursoversikt_manual_courses';
+const HIDE_FULL_COURSES_KEY = 'kursoversikt_hide_full_courses';
 const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000; // Re-sync live from both websites every 5 minutes
 
 function readLocalStorage(key: string): string | null {
@@ -154,7 +156,10 @@ export default function App() {
   const dataSourceRef = useRef(dataSource);
   dataSourceRef.current = dataSource;
   const fetchSeqRef = useRef<number>(0);
-  const [todayIso, setTodayIso] = useState<string>(() => getLocalIsoDate());
+  const [nowMinuteTick, setNowMinuteTick] = useState<number>(() => Math.floor(Date.now() / 60_000));
+  const [hideFullCourses, setHideFullCourses] = useState<boolean>(
+    () => readLocalStorage(HIDE_FULL_COURSES_KEY) === 'true',
+  );
   const [fetchedAt, setFetchedAt] = useState<string>(() => new Date().toISOString());
   const [warnings, setWarnings] = useState<string[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -285,11 +290,11 @@ export default function App() {
     }
   }, []);
 
-  // Keep todayIso fresh across midnight for 24/7 reception TV screens
+  // Keep current minute fresh across course cutoffs and midnight for 24/7 reception TV screens
   useEffect(() => {
     const id = window.setInterval(() => {
-      const next = getLocalIsoDate();
-      setTodayIso((prev) => (prev === next ? prev : next));
+      const next = Math.floor(Date.now() / 60_000);
+      setNowMinuteTick((prev) => (prev === next ? prev : next));
     }, 60_000);
     return () => window.clearInterval(id);
   }, []);
@@ -309,7 +314,7 @@ export default function App() {
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        setTodayIso(getLocalIsoDate());
+        setNowMinuteTick(Math.floor(Date.now() / 60_000));
         if (dataSourceRef.current !== 'manual') {
           void fetchLiveCourses(true);
         }
@@ -331,10 +336,12 @@ export default function App() {
     };
   }, [fetchLiveCourses]);
 
-  const upcomingCourses = useMemo(
-    () => courses.filter((c) => c.date >= todayIso),
-    [courses, todayIso],
-  );
+  const upcomingCourses = useMemo(() => {
+    const now = new Date(nowMinuteTick * 60_000);
+    const active = courses.filter((c) => isCourseUpcomingNow(c, now));
+    const filtered = filterHeavyVehicleCourses(active);
+    return hideFullCourses ? filtered.filter((c) => !c.isFull) : filtered;
+  }, [courses, nowMinuteTick, hideFullCourses]);
 
   const effectiveViewport = useMemo(
     () => getEffectiveViewport(viewport.width, viewport.height, rotation),
@@ -366,6 +373,14 @@ export default function App() {
     const clamped = clampRotationSeconds(seconds);
     setRotationSeconds(clamped);
     writeLocalStorage(INTERVAL_STORAGE_KEY, String(clamped));
+  }, []);
+
+  const handleToggleHideFullCourses = useCallback(() => {
+    setHideFullCourses((prev) => {
+      const next = !prev;
+      writeLocalStorage(HIDE_FULL_COURSES_KEY, String(next));
+      return next;
+    });
   }, []);
 
   const handlePrevPage = useCallback(() => {
@@ -599,6 +614,8 @@ export default function App() {
               totalPages={pageMeta.total}
               rotationIntervalSeconds={rotationSeconds}
               onChangeRotationIntervalSeconds={handleChangeRotationSeconds}
+              hideFullCourses={hideFullCourses}
+              onToggleHideFullCourses={handleToggleHideFullCourses}
             />
           </Suspense>
         )}

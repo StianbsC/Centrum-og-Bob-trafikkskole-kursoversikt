@@ -1,3 +1,4 @@
+import { HIDDEN_COURSE_CLASSES } from '../config/courseFilter.ts';
 import type { Company, GroupedCourse, RawCourse, StatusTone } from '../types/course.ts';
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -437,6 +438,75 @@ export function processCourses(
       if (a.company !== b.company) return a.company.localeCompare(b.company);
       return a.title.localeCompare(b.title, 'nb');
     });
+}
+
+/**
+ * Normalized set of certificate codes hidden from the signage screen.
+ * Configured in src/config/courseFilter.ts (HIDDEN_COURSE_CLASSES).
+ */
+export const HEAVY_VEHICLE_CLASSES = new Set(
+  HIDDEN_COURSE_CLASSES.map((cls) => cls.trim().toUpperCase()),
+);
+
+/**
+ * Filters out courses that only belong to heavy-vehicle / YSK certificates
+ * (C1, C, C1E, CE, D1, D, D1E, DE, YDG, YDP, EYDG, EYDP) and strips heavy
+ * certificate tags from mixed courses (e.g. "B96 · BE · D1E" -> "B96 · BE").
+ */
+export function filterHeavyVehicleCourses(
+  courses: GroupedCourse[],
+  includeHeavyCourses = false,
+): GroupedCourse[] {
+  if (includeHeavyCourses) return courses;
+
+  const filtered: GroupedCourse[] = [];
+  for (const course of courses) {
+    if (course.classes.length === 0) {
+      filtered.push(course);
+      continue;
+    }
+
+    const remainingClasses = course.classes.filter(
+      (cls) => !HEAVY_VEHICLE_CLASSES.has(cls.trim().toUpperCase()),
+    );
+    if (remainingClasses.length === 0) {
+      continue;
+    }
+
+    if (remainingClasses.length === course.classes.length) {
+      filtered.push(course);
+    } else {
+      filtered.push({ ...course, classes: remainingClasses });
+    }
+  }
+
+  return filtered;
+}
+
+/**
+ * Returns true if the course has not yet taken place relative to `now`
+ * (filters out past calendar dates and today's courses whose end/start time has passed).
+ */
+export function isCourseUpcomingNow(
+  course: Pick<GroupedCourse, 'date' | 'time'>,
+  now: Date = new Date(),
+): boolean {
+  const todayIso = getLocalIsoDate(now);
+  if (course.date < todayIso) return false;
+  if (course.date > todayIso) return true;
+
+  const timeMatches = [...(course.time || '').matchAll(/\b(\d{1,2}):(\d{2})\b/g)];
+  if (timeMatches.length === 0) return true;
+
+  // Use end time when a range like "09:00 – 12:00" is given, otherwise start time
+  const cutoffMatch = timeMatches[timeMatches.length - 1];
+  const hours = Number.parseInt(cutoffMatch[1], 10);
+  const minutes = Number.parseInt(cutoffMatch[2], 10);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return true;
+
+  const cutoffTotalMinutes = hours * 60 + minutes;
+  const nowTotalMinutes = now.getHours() * 60 + now.getMinutes();
+  return nowTotalMinutes < cutoffTotalMinutes;
 }
 
 /**
