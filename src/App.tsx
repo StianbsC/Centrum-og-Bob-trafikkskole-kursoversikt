@@ -2,6 +2,8 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { Company, GroupedCourse } from './types/course.ts';
 import { FALLBACK_RAW_COURSES } from './data/fallbackCourses.ts';
 import {
+  compareCoursesChronologically,
+  filterCoursesByCompany,
   filterHeavyVehicleCourses,
   isCourseUpcomingNow,
   parseManualImport,
@@ -19,6 +21,12 @@ import {
   parseStoredRotationSeconds,
   type ScreenRotation,
 } from './utils/layoutMath.ts';
+import {
+  readLocalStorageItem,
+  readSetting,
+  writeLocalStorageItem,
+  writeSetting,
+} from './utils/settingsStorage.ts';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { SpotlightPanel } from './components/SpotlightPanel.tsx';
 import { SchedulePanel } from './components/SchedulePanel.tsx';
@@ -39,37 +47,18 @@ const CENTRUM_LOGO_KEY = 'kursoversikt_logo_centrum';
 const PREFER_SVG_KEY = 'kursoversikt_prefer_svg';
 const MANUAL_COURSES_KEY = 'kursoversikt_manual_courses';
 const HIDE_FULL_COURSES_KEY = 'kursoversikt_hide_full_courses';
+const SHOW_SPOTLIGHT_KEY = 'kursoversikt_show_spotlight';
+const SHOW_CENTRUM_KEY = 'kursoversikt_show_centrum';
+const SHOW_BOB_KEY = 'kursoversikt_show_bob';
 const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000; // Re-sync live from both websites every 5 minutes
 
-function readLocalStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeLocalStorage(key: string, value: string | null): boolean {
-  try {
-    if (value === null) {
-      window.localStorage.removeItem(key);
-    } else {
-      window.localStorage.setItem(key, value);
-    }
-    return true;
-  } catch {
-    // Ignore storage quota / privacy mode errors
-    return false;
-  }
-}
-
 function readStoredLogo(key: string): string | null {
-  const raw = readLocalStorage(key);
+  const raw = readLocalStorageItem(key);
   if (!raw) return null;
   if (raw.startsWith('data:image/')) {
     return raw;
   }
-  writeLocalStorage(key, null);
+  writeLocalStorageItem(key, null);
   return null;
 }
 
@@ -103,21 +92,21 @@ function areCoursesEqual(a: GroupedCourse[], b: GroupedCourse[]): boolean {
 }
 
 export default function App() {
-  // Scandinavian Light default, persisted in localStorage
+  // Scandinavian Light default, persisted in browser cookies
   const [isDark, setIsDark] = useState<boolean>(() => {
-    return readLocalStorage(THEME_STORAGE_KEY) === 'dark';
+    return readSetting(THEME_STORAGE_KEY) === 'dark';
   });
 
-  // Saved screen mounting orientation (0°, 90°, 180°, 270°), persisted in localStorage
+  // Saved screen mounting orientation (0°, 90°, 180°, 270°), persisted in browser cookies
   const [rotation, setRotation] = useState<ScreenRotation>(() => {
-    return parseStoredRotation(readLocalStorage(ROTATION_STORAGE_KEY));
+    return parseStoredRotation(readSetting(ROTATION_STORAGE_KEY));
   });
 
   const [isPaused, setIsPaused] = useState<boolean>(() => {
-    return readLocalStorage(PAUSED_STORAGE_KEY) === 'true';
+    return readSetting(PAUSED_STORAGE_KEY) === 'true';
   });
   const [rotationSeconds, setRotationSeconds] = useState<number>(() => {
-    return parseStoredRotationSeconds(readLocalStorage(INTERVAL_STORAGE_KEY));
+    return parseStoredRotationSeconds(readSetting(INTERVAL_STORAGE_KEY));
   });
   const [pageMeta, setPageMeta] = useState<{ current: number; total: number }>({
     current: 1,
@@ -131,7 +120,7 @@ export default function App() {
   }));
 
   const [initialManual] = useState<GroupedCourse[] | null>(() => {
-    const raw = readLocalStorage(MANUAL_COURSES_KEY);
+    const raw = readLocalStorageItem(MANUAL_COURSES_KEY);
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw) as unknown;
@@ -142,7 +131,7 @@ export default function App() {
     } catch {
       // Malformed JSON
     }
-    writeLocalStorage(MANUAL_COURSES_KEY, null);
+    writeLocalStorageItem(MANUAL_COURSES_KEY, null);
     return null;
   });
 
@@ -158,8 +147,18 @@ export default function App() {
   const fetchSeqRef = useRef<number>(0);
   const [nowMinuteTick, setNowMinuteTick] = useState<number>(() => Math.floor(Date.now() / 60_000));
   const [hideFullCourses, setHideFullCourses] = useState<boolean>(
-    () => readLocalStorage(HIDE_FULL_COURSES_KEY) === 'true',
+    () => readSetting(HIDE_FULL_COURSES_KEY) === 'true',
   );
+  const [showSpotlight, setShowSpotlight] = useState<boolean>(
+    () => readSetting(SHOW_SPOTLIGHT_KEY) !== 'false',
+  );
+  const [visibleSchools, setVisibleSchools] = useState<{ centrum: boolean; bob: boolean }>(() => {
+    const centrum = readSetting(SHOW_CENTRUM_KEY) !== 'false';
+    const bob = readSetting(SHOW_BOB_KEY) !== 'false';
+    return !centrum && !bob ? { centrum: true, bob: true } : { centrum, bob };
+  });
+  const showCentrum = visibleSchools.centrum;
+  const showBob = visibleSchools.bob;
   const [fetchedAt, setFetchedAt] = useState<string>(() => new Date().toISOString());
   const [warnings, setWarnings] = useState<string[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -172,7 +171,7 @@ export default function App() {
     readStoredLogo(CENTRUM_LOGO_KEY),
   );
   const [preferSvgLogos, setPreferSvgLogos] = useState<boolean>(
-    () => readLocalStorage(PREFER_SVG_KEY) === 'true',
+    () => readSetting(PREFER_SVG_KEY) === 'true',
   );
 
   // Sync Tailwind v4 .dark class on <html>
@@ -183,7 +182,7 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    writeLocalStorage(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    writeSetting(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
   }, [isDark]);
 
   // Track monitor / window dimensions with rAF coalescing for smooth, low-CPU resizing
@@ -265,7 +264,7 @@ export default function App() {
         const incoming = data.courses;
         setCourses((prev) => (areCoursesEqual(prev, incoming) ? prev : incoming));
         setDataSource(data.source === 'live' ? 'live' : 'fallback');
-        writeLocalStorage(MANUAL_COURSES_KEY, null);
+        writeLocalStorageItem(MANUAL_COURSES_KEY, null);
         setFetchedAt(data.fetchedAt);
         setWarnings(data.warnings);
       } else {
@@ -340,8 +339,10 @@ export default function App() {
     const now = new Date(nowMinuteTick * 60_000);
     const active = courses.filter((c) => isCourseUpcomingNow(c, now));
     const filtered = filterHeavyVehicleCourses(active);
-    return hideFullCourses ? filtered.filter((c) => !c.isFull) : filtered;
-  }, [courses, nowMinuteTick, hideFullCourses]);
+    const byCompany = filterCoursesByCompany(filtered, showCentrum, showBob);
+    const visible = hideFullCourses ? byCompany.filter((c) => !c.isFull) : byCompany;
+    return [...visible].sort(compareCoursesChronologically);
+  }, [courses, nowMinuteTick, hideFullCourses, showCentrum, showBob]);
 
   const effectiveViewport = useMemo(
     () => getEffectiveViewport(viewport.width, viewport.height, rotation),
@@ -356,7 +357,7 @@ export default function App() {
   const handleRotateScreen = useCallback(() => {
     setRotation((prev) => {
       const next = getNextRotation(prev);
-      writeLocalStorage(ROTATION_STORAGE_KEY, String(next));
+      writeSetting(ROTATION_STORAGE_KEY, String(next));
       return next;
     });
   }, []);
@@ -364,7 +365,7 @@ export default function App() {
   const handleTogglePause = useCallback(() => {
     setIsPaused((prev) => {
       const next = !prev;
-      writeLocalStorage(PAUSED_STORAGE_KEY, String(next));
+      writeSetting(PAUSED_STORAGE_KEY, String(next));
       return next;
     });
   }, []);
@@ -372,13 +373,37 @@ export default function App() {
   const handleChangeRotationSeconds = useCallback((seconds: number) => {
     const clamped = clampRotationSeconds(seconds);
     setRotationSeconds(clamped);
-    writeLocalStorage(INTERVAL_STORAGE_KEY, String(clamped));
+    writeSetting(INTERVAL_STORAGE_KEY, String(clamped));
   }, []);
 
   const handleToggleHideFullCourses = useCallback(() => {
     setHideFullCourses((prev) => {
       const next = !prev;
-      writeLocalStorage(HIDE_FULL_COURSES_KEY, String(next));
+      writeSetting(HIDE_FULL_COURSES_KEY, String(next));
+      return next;
+    });
+  }, []);
+
+  const handleToggleShowSpotlight = useCallback(() => {
+    setShowSpotlight((prev) => {
+      const next = !prev;
+      writeSetting(SHOW_SPOTLIGHT_KEY, String(next));
+      return next;
+    });
+  }, []);
+
+  const handleToggleCompany = useCallback((company: Company) => {
+    setVisibleSchools((prev) => {
+      const next =
+        company === 'Centrum'
+          ? { ...prev, centrum: !prev.centrum }
+          : { ...prev, bob: !prev.bob };
+      // Prevent turning off both schools so the signage screen never goes completely empty
+      if (!next.centrum && !next.bob) {
+        return prev;
+      }
+      writeSetting(SHOW_CENTRUM_KEY, String(next.centrum));
+      writeSetting(SHOW_BOB_KEY, String(next.bob));
       return next;
     });
   }, []);
@@ -430,7 +455,7 @@ export default function App() {
         }
         setCourses(processed);
         setDataSource('manual');
-        writeLocalStorage(MANUAL_COURSES_KEY, JSON.stringify(processed));
+        writeLocalStorageItem(MANUAL_COURSES_KEY, JSON.stringify(processed));
         setFetchedAt(new Date().toISOString());
         setWarnings([]);
         return {
@@ -450,7 +475,7 @@ export default function App() {
   const handleResetFallback = useCallback(() => {
     setCourses(processCourses(FALLBACK_RAW_COURSES));
     setDataSource('fallback');
-    writeLocalStorage(MANUAL_COURSES_KEY, null);
+    writeLocalStorageItem(MANUAL_COURSES_KEY, null);
     setFetchedAt(new Date().toISOString());
     setWarnings([]);
   }, []);
@@ -462,26 +487,26 @@ export default function App() {
     let persisted = false;
     if (company === 'BOB') {
       setCustomBobLogo(dataUrl);
-      persisted = writeLocalStorage(BOB_LOGO_KEY, dataUrl);
+      persisted = writeLocalStorageItem(BOB_LOGO_KEY, dataUrl);
     } else {
       setCustomCentrumLogo(dataUrl);
-      persisted = writeLocalStorage(CENTRUM_LOGO_KEY, dataUrl);
+      persisted = writeLocalStorageItem(CENTRUM_LOGO_KEY, dataUrl);
     }
     setPreferSvgLogos(false);
-    writeLocalStorage(PREFER_SVG_KEY, 'false');
+    writeSetting(PREFER_SVG_KEY, 'false');
     return persisted;
   }, []);
 
   const handleResetLogos = useCallback(() => {
     setCustomBobLogo(null);
     setCustomCentrumLogo(null);
-    writeLocalStorage(BOB_LOGO_KEY, null);
-    writeLocalStorage(CENTRUM_LOGO_KEY, null);
+    writeLocalStorageItem(BOB_LOGO_KEY, null);
+    writeLocalStorageItem(CENTRUM_LOGO_KEY, null);
   }, []);
 
   const handleTogglePreferSvg = useCallback((prefer: boolean) => {
     setPreferSvgLogos(prefer);
-    writeLocalStorage(PREFER_SVG_KEY, String(prefer));
+    writeSetting(PREFER_SVG_KEY, String(prefer));
   }, []);
 
   const isVeryShort = metrics.hideSpotlight;
@@ -523,6 +548,8 @@ export default function App() {
           customBobLogo={customBobLogo}
           customCentrumLogo={customCentrumLogo}
           preferSvgLogos={preferSvgLogos}
+          showCentrum={showCentrum}
+          showBob={showBob}
         />
 
         {/* Portrait sub-header title */}
@@ -532,7 +559,7 @@ export default function App() {
               Kursoversikt
             </h1>
             <span className="text-[clamp(0.75rem,1.5cqw,0.92rem)] font-semibold text-slate-500 dark:text-slate-400">
-              BOB og Centrum
+              {showCentrum && showBob ? 'Centrum og BOB' : showCentrum ? 'Centrum' : 'BOB'}
             </span>
           </div>
         )}
@@ -549,7 +576,7 @@ export default function App() {
                 : 'px-[clamp(18px,2.2cqw,36px)] py-[clamp(14px,1.8cqh,24px)]'
           }`}
         >
-          {!metrics.hideSpotlight && (
+          {showSpotlight && !metrics.hideSpotlight && (
             <SpotlightPanel
               courses={spotlightCourses}
               isPortrait={metrics.isPortrait}
@@ -579,6 +606,8 @@ export default function App() {
           isPortrait={metrics.isPortrait}
           isVeryShort={isVeryShort}
           logoConfig={logoConfig}
+          showCentrum={showCentrum}
+          showBob={showBob}
         />
 
         {/* Operator Settings Modal (code-split so the public ad screen never loads it until opened) */}
@@ -616,6 +645,11 @@ export default function App() {
               onChangeRotationIntervalSeconds={handleChangeRotationSeconds}
               hideFullCourses={hideFullCourses}
               onToggleHideFullCourses={handleToggleHideFullCourses}
+              showSpotlight={showSpotlight}
+              onToggleShowSpotlight={handleToggleShowSpotlight}
+              showCentrum={showCentrum}
+              showBob={showBob}
+              onToggleCompany={handleToggleCompany}
             />
           </Suspense>
         )}

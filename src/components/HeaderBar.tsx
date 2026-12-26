@@ -7,6 +7,8 @@ interface HeaderBarProps {
   customBobLogo: string | null;
   customCentrumLogo: string | null;
   preferSvgLogos: boolean;
+  showCentrum: boolean;
+  showBob: boolean;
 }
 
 const TIME_FORMATTER = new Intl.DateTimeFormat('no-NO', {
@@ -48,6 +50,8 @@ export const HeaderBar = memo(function HeaderBar({
   customBobLogo,
   customCentrumLogo,
   preferSvgLogos,
+  showCentrum,
+  showBob,
 }: HeaderBarProps) {
   const [clock, setClock] = useState(() => formatNorwegianDateTime(new Date()));
 
@@ -85,20 +89,24 @@ export const HeaderBar = memo(function HeaderBar({
             : 'px-[clamp(18px,2.2cqw,36px)] py-[clamp(10px,1.4cqh,18px)]'
       }`}
     >
-      {/* Left: Both brand logos inside clean white cards with 2px brand borders */}
+      {/* Left: Visible brand logo(s) inside clean white cards with 2px brand borders */}
       <div className="flex items-center gap-[clamp(6px,1.2cqw,16px)] min-w-0">
-        <LogoCard
-          company="BOB"
-          customSrc={customBobLogo}
-          preferSvg={preferSvgLogos}
-          compact={isPortrait || isVeryShort}
-        />
-        <LogoCard
-          company="Centrum"
-          customSrc={customCentrumLogo}
-          preferSvg={preferSvgLogos}
-          compact={isPortrait || isVeryShort}
-        />
+        {showCentrum && (
+          <LogoCard
+            company="Centrum"
+            customSrc={customCentrumLogo}
+            preferSvg={preferSvgLogos}
+            compact={isPortrait || isVeryShort}
+          />
+        )}
+        {showBob && (
+          <LogoCard
+            company="BOB"
+            customSrc={customBobLogo}
+            preferSvg={preferSvgLogos}
+            compact={isPortrait || isVeryShort}
+          />
+        )}
 
         {!isPortrait && (
           <div className="hidden @[640px]:flex flex-col pl-[clamp(8px,1cqw,18px)] ml-[clamp(4px,0.5cqw,8px)] border-l border-slate-200 dark:border-slate-700/80 min-w-0">
@@ -106,7 +114,11 @@ export const HeaderBar = memo(function HeaderBar({
               Kursoversikt
             </h1>
             <p className="text-[clamp(0.75rem,0.9cqw,0.88rem)] font-medium text-slate-500 dark:text-slate-400 mt-1 whitespace-nowrap">
-              Kommende kurs hos BOB og Centrum
+              {showCentrum && showBob
+                ? 'Kommende kurs hos Centrum og BOB'
+                : showCentrum
+                  ? 'Kommende kurs hos Centrum'
+                  : 'Kommende kurs hos BOB'}
             </p>
           </div>
         )}

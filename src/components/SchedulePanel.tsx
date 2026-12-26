@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import type { GroupedCourse, ResponsiveMetrics } from '../types/course.ts';
 import { buildSequentialPages } from '../utils/layoutMath.ts';
+import { readSetting, writeSetting } from '../utils/settingsStorage.ts';
 import type { LogoConfig } from './BrandLogos.tsx';
 import { DrivingCarProgressBar } from './DrivingCarProgressBar.tsx';
 import { ScheduleRowCard } from './ScheduleRowCard.tsx';
@@ -9,20 +10,12 @@ import { ScheduleRowCard } from './ScheduleRowCard.tsx';
 const PAGE_STORAGE_KEY = 'kursoversikt_page_index';
 
 function readStoredPage(key: string): number {
-  try {
-    const parsed = Number.parseInt(window.localStorage.getItem(key) ?? '', 10);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-  } catch {
-    return 0;
-  }
+  const parsed = Number.parseInt(readSetting(key) ?? '', 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
 function saveStorage(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Ignore privacy mode / quota errors
-  }
+  writeSetting(key, value);
 }
 
 interface SchedulePanelProps {
@@ -349,7 +342,7 @@ export function SchedulePanel({
                     key={idx}
                     className={`h-1.5 rounded-full transition-colors duration-200 ${
                       active
-                        ? 'w-5 bg-[#F5B400]'
+                        ? 'w-5 bg-[#D91A21]'
                         : 'w-1.5 bg-slate-300 dark:bg-slate-700'
                     }`}
                   />
@@ -366,7 +359,7 @@ export function SchedulePanel({
           data-testid="open-settings-btn"
           aria-label="Skjerminnstillinger"
           title="Skjerminnstillinger"
-          className="shrink-0 flex items-center justify-center w-8 h-8 @[640px]:w-9 @[640px]:h-9 rounded-xl bg-white/70 dark:bg-[#111827]/70 border border-slate-200/70 dark:border-slate-800/70 text-slate-500 dark:text-slate-400 opacity-45 hover:opacity-100 hover:bg-white dark:hover:bg-[#111827] hover:text-slate-900 dark:hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#F5B400] transition"
+          className="shrink-0 flex items-center justify-center w-8 h-8 @[640px]:w-9 @[640px]:h-9 rounded-xl bg-white/70 dark:bg-[#111827]/70 border border-slate-200/70 dark:border-slate-800/70 text-slate-500 dark:text-slate-400 opacity-45 hover:opacity-100 hover:bg-white dark:hover:bg-[#111827] hover:text-slate-900 dark:hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#D91A21] transition"
         >
           <SlidersHorizontal
             className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`}
@@ -387,7 +380,7 @@ export function SchedulePanel({
               Ingen kommende kurs funnet
             </p>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Åpne data-innstillingene for å oppdatere fra BOB og Centrum eller laste inn kursdata.
+              Åpne data-innstillingene for å oppdatere fra Centrum og BOB eller laste inn kursdata.
             </p>
             <button
               type="button"

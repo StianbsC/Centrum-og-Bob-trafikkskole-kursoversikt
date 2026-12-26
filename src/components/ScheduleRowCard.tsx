@@ -30,7 +30,9 @@ export const ScheduleRowCard = memo(function ScheduleRowCard({
     : 'bg-[#D91A21]/[0.05] dark:bg-[#D91A21]/[0.09]';
   const cardSurface = course.isFull
     ? 'bg-white/75 dark:bg-[#111827]/70 border-slate-200/75 dark:border-slate-800/75'
-    : 'bg-white dark:bg-[#111827] border-slate-200/90 dark:border-slate-800';
+    : !isBob
+      ? 'bg-gradient-to-r from-[#D91A21]/[0.03] via-white to-white dark:from-[#D91A21]/[0.07] dark:via-[#111827] dark:to-[#111827] border-slate-200/90 dark:border-slate-800'
+      : 'bg-white dark:bg-[#111827] border-slate-200/90 dark:border-slate-800';
   const titleTone = course.isFull
     ? 'text-slate-600 dark:text-slate-400'
     : 'text-slate-900 dark:text-white';

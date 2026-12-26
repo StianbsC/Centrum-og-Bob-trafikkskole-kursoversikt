@@ -17,17 +17,6 @@ interface EnrollmentChannel {
 
 const ENROLLMENT_CHANNELS: readonly EnrollmentChannel[] = [
   {
-    company: 'BOB',
-    url: 'https://bobtrafikkskoletonsberg.no/kursoversikt',
-    displayUrl: 'bobtrafikkskoletonsberg.no/kursoversikt',
-    shortUrl: 'bobtrafikkskoletonsberg.no',
-    phone: '46 68 23 00',
-    telHref: 'tel:+4746682300',
-    accentBar: 'bg-[#F5B400]',
-    accentBorder: 'border-[#F5B400]/75 dark:border-[#F5B400]/70',
-    accentBg: 'bg-[#F5B400]/[0.07] dark:bg-[#F5B400]/[0.10]',
-  },
-  {
     company: 'Centrum',
     url: 'https://tut-tut.no/kursoversikt',
     displayUrl: 'tut-tut.no/kursoversikt',
@@ -37,6 +26,17 @@ const ENROLLMENT_CHANNELS: readonly EnrollmentChannel[] = [
     accentBar: 'bg-[#D91A21]',
     accentBorder: 'border-[#D91A21]/65 dark:border-[#D91A21]/70',
     accentBg: 'bg-[#D91A21]/[0.06] dark:bg-[#D91A21]/[0.10]',
+  },
+  {
+    company: 'BOB',
+    url: 'https://bobtrafikkskoletonsberg.no/kursoversikt',
+    displayUrl: 'bobtrafikkskoletonsberg.no/kursoversikt',
+    shortUrl: 'bobtrafikkskoletonsberg.no',
+    phone: '46 68 23 00',
+    telHref: 'tel:+4746682300',
+    accentBar: 'bg-[#F5B400]',
+    accentBorder: 'border-[#F5B400]/75 dark:border-[#F5B400]/70',
+    accentBg: 'bg-[#F5B400]/[0.07] dark:bg-[#F5B400]/[0.10]',
   },
 ];
 
@@ -85,13 +85,22 @@ interface EnrollmentFooterProps {
   isPortrait: boolean;
   isVeryShort: boolean;
   logoConfig: LogoConfig;
+  showCentrum: boolean;
+  showBob: boolean;
 }
 
 export const EnrollmentFooter = memo(function EnrollmentFooter({
   isPortrait,
   isVeryShort,
   logoConfig,
+  showCentrum,
+  showBob,
 }: EnrollmentFooterProps) {
+  const visibleChannels = ENROLLMENT_CHANNELS.filter(
+    (ch) => (ch.company === 'Centrum' && showCentrum) || (ch.company === 'BOB' && showBob),
+  );
+  const isSingleChannel = visibleChannels.length === 1;
+
   if (isVeryShort) {
     return (
       <footer
@@ -102,7 +111,7 @@ export const EnrollmentFooter = memo(function EnrollmentFooter({
           <span className="font-extrabold text-slate-900 dark:text-white">
             Meld deg på:
           </span>
-          {ENROLLMENT_CHANNELS.map((ch) => (
+          {visibleChannels.map((ch) => (
             <span key={ch.company} className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <MiniLogoBadge
                 company={ch.company}
@@ -177,13 +186,19 @@ export const EnrollmentFooter = memo(function EnrollmentFooter({
           </span>
         </div>
 
-        {/* Two Brand-Coded Enrollment Cards with Scannable QR + Direct URL + Phone */}
+        {/* Brand-Coded Enrollment Card(s) with Scannable QR + Direct URL + Phone */}
         <div
-          className={`grid grid-cols-1 @[640px]:grid-cols-2 gap-1.5 @[640px]:gap-[clamp(10px,1.2cqw,18px)] ${
-            isPortrait ? 'w-full' : 'flex-1 max-w-[1160px]'
+          className={`grid grid-cols-1 ${
+            isSingleChannel ? '' : '@[640px]:grid-cols-2'
+          } gap-1.5 @[640px]:gap-[clamp(10px,1.2cqw,18px)] ${
+            isPortrait
+              ? 'w-full'
+              : isSingleChannel
+                ? 'flex-1 max-w-[580px]'
+                : 'flex-1 max-w-[1160px]'
           }`}
         >
-          {ENROLLMENT_CHANNELS.map((ch) => (
+          {visibleChannels.map((ch) => (
             <div
               key={ch.company}
               className={`flex items-center gap-2 @[640px]:gap-[clamp(10px,1.1cqw,16px)] rounded-xl border-2 ${ch.accentBorder} ${ch.accentBg} px-2 py-1 @[640px]:px-[clamp(10px,1.1cqw,16px)] @[640px]:py-[clamp(6px,0.75cqh,10px)] min-w-0`}

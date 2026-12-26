@@ -19,6 +19,7 @@ import {
   clampRotationSeconds,
   type ScreenRotation,
 } from '../utils/layoutMath.ts';
+import { readSetting, writeSetting } from '../utils/settingsStorage.ts';
 
 const INTERVAL_PRESETS = [5, 10, 15, 20, 30] as const;
 
@@ -54,6 +55,11 @@ interface DataSettingsModalProps {
   onChangeRotationIntervalSeconds: (seconds: number) => void;
   hideFullCourses: boolean;
   onToggleHideFullCourses: () => void;
+  showSpotlight: boolean;
+  onToggleShowSpotlight: () => void;
+  showCentrum: boolean;
+  showBob: boolean;
+  onToggleCompany: (company: Company) => void;
 }
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -91,17 +97,18 @@ export function DataSettingsModal({
   onChangeRotationIntervalSeconds,
   hideFullCourses,
   onToggleHideFullCourses,
+  showSpotlight,
+  onToggleShowSpotlight,
+  showCentrum,
+  showBob,
+  onToggleCompany,
 }: DataSettingsModalProps) {
   const [pasteContent, setPasteContent] = useState('');
   const [intervalDraft, setIntervalDraft] = useState<string>(String(rotationIntervalSeconds));
   const [importCompany, setImportCompany] = useState<Company>(() => {
-    try {
-      return window.localStorage.getItem('kursoversikt_import_company') === 'Centrum'
-        ? 'Centrum'
-        : 'BOB';
-    } catch {
-      return 'BOB';
-    }
+    return readSetting('kursoversikt_import_company') === 'Centrum'
+      ? 'Centrum'
+      : 'BOB';
   });
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -111,11 +118,7 @@ export function DataSettingsModal({
   }, [rotationIntervalSeconds]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('kursoversikt_import_company', importCompany);
-    } catch {
-      // Ignore storage errors
-    }
+    writeSetting('kursoversikt_import_company', importCompany);
   }, [importCompany]);
 
   useEffect(() => {
@@ -220,7 +223,7 @@ export function DataSettingsModal({
               Skjerminnstillinger
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Rotasjon, tema, sidebytte og kursdata lagres automatisk i nettleseren
+              Alle skjerminnstillinger lagres lokalt i nettleseren (cookies)
             </p>
           </div>
           <button
@@ -394,31 +397,107 @@ export function DataSettingsModal({
               </div>
             </div>
 
-            {/* Toggle to hide sold-out ("Fullt") courses */}
-            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+            {/* Visibility toggles: hide full courses & show/hide spotlight panel */}
+            <div className="grid grid-cols-1 @[640px]:grid-cols-2 gap-3">
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Skjul fulle kurs
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {hideFullCourses
+                      ? 'Viser kun kurs med ledige plasser'
+                      : 'Viser også kurs merket «Fullt»'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleHideFullCourses}
+                  data-testid="toggle-hide-full-btn"
+                  aria-pressed={hideFullCourses}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs transition whitespace-nowrap shadow-xs ${
+                    hideFullCourses
+                      ? 'bg-[#F5B400] text-[#18181B] border-[#F5B400]'
+                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {hideFullCourses ? 'Skjuler fulle' : 'Viser alle'}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Neste ledige kurs
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {showSpotlight
+                      ? 'Viser sidepanel med neste ledige'
+                      : 'Skjult — full bredde på kurslisten'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleShowSpotlight}
+                  data-testid="toggle-spotlight-btn"
+                  aria-pressed={showSpotlight}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs transition whitespace-nowrap shadow-xs ${
+                    showSpotlight
+                      ? 'bg-[#F5B400] text-[#18181B] border-[#F5B400]'
+                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {showSpotlight ? 'Synlig' : 'Skjult'}
+                </button>
+              </div>
+            </div>
+
+            {/* Toggle visible driving schools (Centrum / BOB) */}
+            <div className="flex items-center justify-between gap-3 flex-wrap p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
               <div>
                 <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  Skjul fulle kurs
+                  Synlige trafikkskoler
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {hideFullCourses
-                    ? 'Viser kun kurs med ledige plasser'
-                    : 'Viser også kurs merket «Fullt»'}
+                  {showCentrum && showBob
+                    ? 'Viser kurs, logo og QR-kode for både Centrum og BOB'
+                    : showCentrum
+                      ? 'Viser kun Centrum (BOB er skjult)'
+                      : 'Viser kun BOB (Centrum er skjult)'}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onToggleHideFullCourses}
-                data-testid="toggle-hide-full-btn"
-                aria-pressed={hideFullCourses}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs transition whitespace-nowrap shadow-xs ${
-                  hideFullCourses
-                    ? 'bg-[#F5B400] text-[#18181B] border-[#F5B400]'
-                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700'
-                }`}
-              >
-                {hideFullCourses ? 'Skjuler fulle' : 'Viser alle'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onToggleCompany('Centrum')}
+                  disabled={showCentrum && !showBob}
+                  data-testid="toggle-centrum-btn"
+                  aria-pressed={showCentrum}
+                  title={showCentrum && !showBob ? 'Minst én trafikkskole må være synlig' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs transition whitespace-nowrap shadow-xs disabled:opacity-75 disabled:cursor-not-allowed ${
+                    showCentrum
+                      ? 'bg-[#D91A21] text-white border-[#D91A21]'
+                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 line-through hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  Centrum
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleCompany('BOB')}
+                  disabled={showBob && !showCentrum}
+                  data-testid="toggle-bob-btn"
+                  aria-pressed={showBob}
+                  title={showBob && !showCentrum ? 'Minst én trafikkskole må være synlig' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs transition whitespace-nowrap shadow-xs disabled:opacity-75 disabled:cursor-not-allowed ${
+                    showBob
+                      ? 'bg-[#F5B400] text-[#18181B] border-[#F5B400]'
+                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 line-through hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  BOB
+                </button>
+              </div>
             </div>
           </section>
 

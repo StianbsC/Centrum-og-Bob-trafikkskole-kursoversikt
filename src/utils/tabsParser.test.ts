@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   decodeHtmlEntities,
+  filterCoursesByCompany,
   filterHeavyVehicleCourses,
   formatCourseDateParts,
   formatSlotStatus,
@@ -393,5 +394,182 @@ test('isCourseUpcomingNow excludes past dates and today courses whose time has p
   assert.equal(isCourseUpcomingNow({ date: '2027-01-11', time: '08:00 – 10:00' }, now), true);
 });
 
+test('processCourses places Centrum before BOB on identical date and time slots', () => {
+  const grouped = processCourses(
+    [
+      {
+        company: 'BOB',
+        date: '2027-01-11',
+        time: '18:15 - 20:30',
+        title: 'Trafikant i mørket',
+        location: 'Tønsberg',
+        price: '2 000 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+      {
+        company: 'Centrum',
+        date: '2027-01-11',
+        time: '18:15 - 20:30',
+        title: 'Trafikant i mørket',
+        location: 'Tønsberg',
+        price: '2 000 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+    ],
+    '2026-12-26',
+  );
 
+  assert.equal(grouped.length, 2);
+  assert.equal(grouped[0].company, 'Centrum');
+  assert.equal(grouped[1].company, 'BOB');
+});
 
+test('selectSpotlightCourses guarantees Centrum representation while staying strictly chronological', () => {
+  const courses = processCourses(
+    [
+      {
+        company: 'BOB',
+        date: '2027-01-06',
+        time: '14:15 - 16:15',
+        title: 'Lastsikringskurs',
+        location: 'Stokke',
+        price: '1 500 kr',
+        slots: '3+',
+        courseClass: 'BE',
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-11',
+        time: '18:15 - 20:30',
+        title: 'Trafikant i mørket',
+        location: 'Tønsberg',
+        price: '2 000 kr',
+        slots: '2',
+        courseClass: 'TG',
+      },
+      {
+        company: 'BOB',
+        date: '2027-01-12',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+      {
+        company: 'Centrum',
+        date: '2027-03-02',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+    ],
+    '2026-12-26',
+  );
+
+  const spotlight = selectSpotlightCourses(courses, 3);
+  assert.equal(spotlight.length, 3);
+  // Strict chronological order preserved (Jan 6 -> Jan 11 -> Mar 2)
+  assert.deepEqual(
+    spotlight.map((c) => `${c.company}:${c.date}`),
+    ['BOB:2027-01-06', 'BOB:2027-01-11', 'Centrum:2027-03-02'],
+  );
+});
+
+test('selectSpotlightCourses also includes BOB when Centrum has the 3 earliest open courses', () => {
+  const courses = processCourses(
+    [
+      {
+        company: 'Centrum',
+        date: '2027-03-02',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+      {
+        company: 'Centrum',
+        date: '2027-03-09',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+      {
+        company: 'Centrum',
+        date: '2027-03-16',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+      {
+        company: 'BOB',
+        date: '2027-04-06',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+    ],
+    '2026-12-26',
+  );
+
+  const spotlight = selectSpotlightCourses(courses, 3);
+  assert.deepEqual(
+    spotlight.map((c) => `${c.company}:${c.date}`),
+    ['Centrum:2027-03-02', 'Centrum:2027-03-09', 'BOB:2027-04-06'],
+  );
+});
+
+test('filterCoursesByCompany hides BOB or Centrum courses independently', () => {
+  const courses = processCourses(
+    [
+      {
+        company: 'Centrum',
+        date: '2027-03-02',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+      {
+        company: 'BOB',
+        date: '2027-03-02',
+        time: '16:00 - 18:30',
+        title: 'Trafikalt grunnkurs',
+        location: 'Tønsberg',
+        price: '2 200 kr',
+        slots: '3+',
+        courseClass: 'TG',
+      },
+    ],
+    '2026-12-26',
+  );
+
+  assert.equal(filterCoursesByCompany(courses, true, true).length, 2);
+  assert.deepEqual(
+    filterCoursesByCompany(courses, true, false).map((c) => c.company),
+    ['Centrum'],
+  );
+  assert.deepEqual(
+    filterCoursesByCompany(courses, false, true).map((c) => c.company),
+    ['BOB'],
+  );
+});

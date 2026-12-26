@@ -430,14 +430,23 @@ export function processCourses(
 
   return [...grouped.values()]
     .map(({ _prices: _ignored, ...course }) => course)
-    .sort((a, b) => {
-      const dateDiff = a.date.localeCompare(b.date);
-      if (dateDiff !== 0) return dateDiff;
-      const timeDiff = a.time.localeCompare(b.time);
-      if (timeDiff !== 0) return timeDiff;
-      if (a.company !== b.company) return a.company.localeCompare(b.company);
-      return a.title.localeCompare(b.title, 'nb');
-    });
+    .sort(compareCoursesChronologically);
+}
+
+/**
+ * Chronological course comparator (date, then time). On identical date/time slots,
+ * lists Centrum before BOB so shared courses subtly lead with Centrum.
+ */
+export function compareCoursesChronologically(
+  a: Pick<GroupedCourse, 'date' | 'time' | 'company' | 'title'>,
+  b: Pick<GroupedCourse, 'date' | 'time' | 'company' | 'title'>,
+): number {
+  const dateDiff = a.date.localeCompare(b.date);
+  if (dateDiff !== 0) return dateDiff;
+  const timeDiff = a.time.localeCompare(b.time);
+  if (timeDiff !== 0) return timeDiff;
+  if (a.company !== b.company) return a.company === 'Centrum' ? -1 : 1;
+  return a.title.localeCompare(b.title, 'nb');
 }
 
 /**
@@ -484,6 +493,20 @@ export function filterHeavyVehicleCourses(
 }
 
 /**
+ * Filters courses based on which driving schools are toggled visible on screen.
+ */
+export function filterCoursesByCompany(
+  courses: GroupedCourse[],
+  showCentrum: boolean,
+  showBob: boolean,
+): GroupedCourse[] {
+  if (showCentrum && showBob) return courses;
+  return courses.filter(
+    (c) => (c.company === 'Centrum' && showCentrum) || (c.company === 'BOB' && showBob),
+  );
+}
+
+/**
  * Returns true if the course has not yet taken place relative to `now`
  * (filters out past calendar dates and today's courses whose end/start time has passed).
  */
@@ -510,13 +533,36 @@ export function isCourseUpcomingNow(
 }
 
 /**
- * Selects the next N open courses (strictly excluding "Fullt").
+ * Selects up to N upcoming open courses (strictly excluding "Fullt") in strict
+ * chronological order, ensuring both Centrum and BOB are represented whenever
+ * both schools have open courses and at least 2 spotlight slots are shown.
  */
 export function selectSpotlightCourses(
   courses: GroupedCourse[],
   limit = 3,
 ): GroupedCourse[] {
-  return courses.filter((c) => !c.isFull).slice(0, Math.max(0, limit));
+  const cap = Math.max(0, limit);
+  if (cap === 0) return [];
+
+  const open = courses.filter((c) => !c.isFull);
+  if (open.length === 0) return [];
+
+  const selected = open.slice(0, cap);
+  if (cap >= 2 && selected.length === cap) {
+    if (!selected.some((c) => c.company === 'Centrum')) {
+      const firstOpenCentrum = open.find((c) => c.company === 'Centrum');
+      if (firstOpenCentrum) {
+        selected[cap - 1] = firstOpenCentrum;
+      }
+    } else if (!selected.some((c) => c.company === 'BOB')) {
+      const firstOpenBob = open.find((c) => c.company === 'BOB');
+      if (firstOpenBob) {
+        selected[cap - 1] = firstOpenBob;
+      }
+    }
+  }
+
+  return selected.sort(compareCoursesChronologically);
 }
 
 /**

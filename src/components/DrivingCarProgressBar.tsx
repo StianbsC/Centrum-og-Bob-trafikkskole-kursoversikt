@@ -181,15 +181,15 @@ export const DrivingCarProgressBar = memo(function DrivingCarProgressBar({
                 opacity="0.8"
               />
 
-              {/* Two-tone BOB yellow & Centrum red driving-school side livery */}
+              {/* Two-tone Centrum red & BOB yellow driving-school side livery */}
               <path
-                d="M12.5 15.6 H33.5"
+                d="M12.5 15.6 H25.5"
                 stroke="#F5B400"
                 strokeWidth="2.1"
                 strokeLinecap="round"
               />
               <path
-                d="M35.5 15.6 H48.5"
+                d="M27.5 15.6 H48.5"
                 stroke="#D91A21"
                 strokeWidth="2.1"
                 strokeLinecap="round"
